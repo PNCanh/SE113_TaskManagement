@@ -1,5 +1,6 @@
 export interface ProjectTask {
   id: string;
+  createdBy?: string;
   title: string;
   description?: string;
   status: 'Cần làm' | 'Đang làm' | 'Hoàn thành';
@@ -30,7 +31,7 @@ export function createTask(input: TaskInput, id: string): ProjectTask {
   const dateParts = dueDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const assignees = input.assignees?.length ? input.assignees : [input.assignee];
 
-  if (!id || !title || !description || !dateParts || !['Thấp', 'Trung bình', 'Cao'].includes(input.priority)) {
+  if (!id || !title || !description || !dateParts || Number.isNaN(Date.parse(`${dueDate}T00:00:00`)) || new Date(`${dueDate}T00:00:00`).getDate() !== Number(dateParts[3]) || !['Thấp', 'Trung bình', 'Cao'].includes(input.priority)) {
     throw new Error('All required task fields must be valid.');
   }
   if (assignees.some(member => !TEAM_MEMBERS.includes(member as (typeof TEAM_MEMBERS)[number]))) {
@@ -45,7 +46,7 @@ export function createTask(input: TaskInput, id: string): ProjectTask {
     priority: input.priority,
     assignee: assignees.join(', '),
     assignees,
-    dueDate: `${dateParts[3]}/${dateParts[2]}`,
+    dueDate,
     todos: (input.todos ?? []).filter(Boolean).map((content, index) => ({ id: `${id}-todo-${index + 1}`, content, isDone: false })),
   };
 }
@@ -53,10 +54,15 @@ export function createTask(input: TaskInput, id: string): ProjectTask {
 export interface ProjectInput {
   title: string;
   description: string;
+  owner?: string;
+  members?: string[];
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface Project extends ProjectInput {
   id: string;
+  archived?: boolean;
   tasksCount: string;
   progress: number;
 }
@@ -68,11 +74,13 @@ export function createProject(input: ProjectInput, id: string): Project {
   if (!id || !title || !description) {
     throw new Error('All required project fields must be valid.');
   }
+  if (input.members && !input.members.length || input.startDate && input.endDate && input.endDate < input.startDate) throw new Error('Invalid project members or dates.');
 
   return {
     id,
     title,
     description,
+    ...(input.owner ? { owner: input.owner, members: input.members, startDate: input.startDate, endDate: input.endDate, archived: false } : {}),
     tasksCount: '0/0 công việc',
     progress: 0,
   };

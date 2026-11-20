@@ -98,6 +98,7 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
   const [activeNav, setActiveNav] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [projects, setProjects] = useState(PROJECTS);
+  const [projectFilter, setProjectFilter] = useState('active');
   const [projectTasks, setProjectTasks] = useState<Record<string, ProjectTask[]>>(() =>
     Object.fromEntries(Object.entries(PROJECT_TASKS).map(([id, items]) => [id, [...items]]))
   );
@@ -125,7 +126,9 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
     onNavigate(`projects/${project.id}`);
   };
   const handleCreateTask = (projectId: string, input: TaskInput) => {
-    const task = createTask(input, `TF-${Date.now()}`);
+    const project = projects.find(item => item.id === projectId);
+    if (!project || project.archived || (input.assignees ?? [input.assignee]).some(member => !(project.members ?? ['Linh Nguyễn', 'Minh Tuấn', 'Phương Anh', 'Văn Minh']).includes(member))) throw new Error('Invalid project members');
+    const task = { ...createTask(input, `TF-${Date.now()}`), createdBy: 'Linh Nguyễn' };
     const nextTasks = [...(projectTasks[projectId] ?? []), task];
     setProjectTasks(current => ({ ...current, [projectId]: nextTasks }));
     setProjects(current => current.map(project => {
@@ -141,7 +144,8 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
     addNotification('Công việc mới được phân công', `${task.title} đã được giao cho ${task.assignee}.`);
   };
   const handleUpdateProject = (projectId: string, input: ProjectInput) => {
-    setProjects(current => current.map(project => project.id === projectId ? { ...project, title: input.title.trim(), description: input.description.trim() } : project));
+    const validated = createProject(input, projectId);
+    setProjects(current => current.map(project => project.id === projectId ? { ...project, ...input, title: validated.title, description: validated.description } : project));
     setFeedback('Đã cập nhật dự án.');
   };
   const handleDeleteProject = (projectId: string) => {
@@ -558,6 +562,7 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 onCreateTask={input => handleCreateTask(selectedProject.id, input)}
                 onUpdateProject={input => handleUpdateProject(selectedProject.id, input)}
                 onDeleteProject={() => handleDeleteProject(selectedProject.id)}
+                onArchive={() => { if (window.confirm(selectedProject.archived ? 'Khôi phục dự án này?' : 'Lưu trữ dự án này?')) setProjects(current => current.map(project => project.id === selectedProject.id ? { ...project, archived: !project.archived } : project)); }}
               />
             ) : (
               <>
@@ -578,18 +583,20 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </div>
 
                 <div className="grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
-                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đang hoạt động</p><p className="mt-2 text-2xl font-medium tabular-nums text-slate-950">6</p></div>
-                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đã hoàn thành</p><p className="mt-2 text-2xl font-medium tabular-nums text-slate-950">1</p></div>
-                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Tạm dừng</p><p className="mt-2 text-2xl font-medium tabular-nums text-slate-950">1</p></div>
+                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đang hoạt động</p><p className="mt-2 text-2xl">{projects.filter(project => !project.archived).length}</p></div>
+                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đã lưu trữ</p><p className="mt-2 text-2xl">{projects.filter(project => project.archived).length}</p></div>
+                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Tổng dự án</p><p className="mt-2 text-2xl">{projects.length}</p></div>
                 </div>
 
                 <section aria-labelledby="project-list-title">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 id="project-list-title" className="text-base font-semibold text-slate-950">Danh sách dự án</h2>
+                    <select aria-label="Lọc trạng thái dự án" value={projectFilter} onChange={event => setProjectFilter(event.target.value)} className="rounded-lg border border-slate-300 p-2 text-sm"><option value="active">Đang hoạt động</option><option value="archived">Đã lưu trữ</option><option value="all">Tất cả</option></select>
                     <span className="text-xs text-slate-500">{projects.length} dự án</span>
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {projects.map(project => (
+                    {!projects.some(project => projectFilter === 'all' || (projectFilter === 'archived' ? project.archived : !project.archived)) && <p className="text-sm text-slate-500">Không có dự án phù hợp.</p>}
+                    {projects.filter(project => projectFilter === 'all' || (projectFilter === 'archived' ? project.archived : !project.archived)).map(project => (
                       <ProjectCard key={project.id} project={project} onSelect={() => onNavigate(`projects/${project.id}`)} />
                     ))}
                   </div>

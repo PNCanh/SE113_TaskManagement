@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { ProjectInput } from '../projects';
+import { TEAM_MEMBERS, type ProjectInput } from '../projects';
 
 interface CreateProjectProps {
   onCancel: () => void;
@@ -12,11 +12,15 @@ export function CreateProject({ onCancel, onCreate }: CreateProjectProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState<string>(TEAM_MEMBERS[0]);
+  const [members, setMembers] = useState<string[]>([...TEAM_MEMBERS]);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      onCreate({ title, description });
+      onCreate({ title, description, owner, members, startDate, endDate });
     } catch {
       setError('Vui lòng nhập đầy đủ và đúng thông tin dự án.');
     }
@@ -50,6 +54,12 @@ export function CreateProject({ onCancel, onCreate }: CreateProjectProps) {
           <div>
             <label htmlFor="project-description" className="text-sm font-medium text-slate-800">Mô tả</label>
             <textarea id="project-description" value={description} onChange={event => setDescription(event.target.value)} className={`${FIELD_CLASS} min-h-28 resize-y`} placeholder="Mục tiêu và phạm vi chính của dự án" required />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>Chủ sở hữu<select value={owner} onChange={event => setOwner(event.target.value)} className={FIELD_CLASS}>{TEAM_MEMBERS.map(member => <option key={member}>{member}</option>)}</select></label>
+            <fieldset><legend>Thành viên</legend>{TEAM_MEMBERS.map(member => <label key={member} className="mr-3 inline-flex gap-1 text-sm"><input type="checkbox" checked={members.includes(member)} onChange={event => setMembers(current => event.target.checked ? [...current, member] : current.filter(item => item !== member))} />{member}</label>)}</fieldset>
+            <label>Ngày bắt đầu<input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className={FIELD_CLASS} /></label>
+            <label>Ngày kết thúc<input type="date" value={endDate} min={startDate} onChange={event => setEndDate(event.target.value)} className={FIELD_CLASS} /></label>
           </div>
 
           <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
