@@ -2,18 +2,19 @@ import { useState, type FormEvent } from 'react';
 import { TEAM_MEMBERS, type TaskInput } from '../projects';
 
 interface CreateTaskProps {
+  members?: readonly string[];
   onCancel: () => void;
   onCreate: (input: TaskInput) => void;
 }
 
 const FIELD_CLASS = 'mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
 
-export function CreateTask({ onCancel, onCreate }: CreateTaskProps) {
+export function CreateTask({ onCancel, onCreate, members = TEAM_MEMBERS }: CreateTaskProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<TaskInput['status']>('Cần làm');
   const [priority, setPriority] = useState<TaskInput['priority']>('Trung bình');
-  const [assignees, setAssignees] = useState<string[]>(['Linh Nguyễn']);
+  const [assignees, setAssignees] = useState<string[]>(members.length ? [members[0]] : []);
   const [dueDate, setDueDate] = useState('');
   const [todos, setTodos] = useState('');
   const [error, setError] = useState('');
@@ -64,7 +65,7 @@ export function CreateTask({ onCancel, onCreate }: CreateTaskProps) {
         <fieldset>
           <legend className="text-sm font-medium text-slate-800">Người được phân công</legend>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            {TEAM_MEMBERS.map(member => <label key={member} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm text-slate-700"><input type="checkbox" checked={assignees.includes(member)} onChange={event => setAssignees(current => event.target.checked ? [...current, member] : current.filter(item => item !== member))} className="h-4 w-4 accent-blue-600" />{member}</label>)}
+            {members.map(member => <label key={member} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm text-slate-700"><input type="checkbox" checked={assignees.includes(member)} onChange={event => setAssignees(current => event.target.checked ? [...current, member] : current.filter(item => item !== member))} className="h-4 w-4 accent-blue-600" />{member}</label>)}
           </div>
         </fieldset>
         <div>
