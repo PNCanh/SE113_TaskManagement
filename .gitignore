@@ -1,1 +1,10 @@
 *.env
+.env.*
+!.env.example
+node_modules/
+
+# Báo cáo tiến độ / handoff của Claude (không commit)
+.claude-work/
+
+# Google OAuth client secret (không commit)
+client_secret_*.json

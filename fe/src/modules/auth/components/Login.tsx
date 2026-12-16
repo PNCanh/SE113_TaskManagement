@@ -1,23 +1,27 @@
 import React, { useState } from 'react';
+import { authApi, errorMessage, storeSession } from '../../../shared/api';
 import { AuthFeedback } from '../../../shared/components/AuthFeedback';
 import { AuthLayout } from '../../../shared/components/AuthLayout';
 import { GoogleAuthButton } from '../../../shared/components/GoogleAuthButton';
 
 interface LoginProps {
+  initialError?: string | null;
   onNavigateRegister: () => void;
   onNavigateForgotPassword: () => void;
   onLoginSuccess: () => void;
 }
 
-export function Login({ onNavigateRegister, onNavigateForgotPassword, onLoginSuccess }: LoginProps) {
+export function Login({ initialError, onNavigateRegister, onNavigateForgotPassword, onLoginSuccess }: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(
+    initialError ? { type: 'error', text: initialError } : null,
+  );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
 
@@ -27,18 +31,22 @@ export function Login({ onNavigateRegister, onNavigateForgotPassword, onLoginSuc
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      storeSession(await authApi.login(email.trim(), password), rememberMe);
       onLoginSuccess();
-    }, 700);
+    } catch (error) {
+      setMessage({ type: 'error', text: errorMessage(error) });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleGoogleAuth = () => {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      onLoginSuccess();
-    }, 600);
+    // Quay lại đúng trang đang mở (vd. #projects/...) sau khi đăng nhập, mặc định #home
+    const hash = window.location.hash.slice(1);
+    const returnTo = !hash || ['login', 'register', 'forgot-password'].includes(hash) ? 'home' : hash;
+    window.location.href = authApi.googleUrl(`${window.location.origin}/#${returnTo}`);
   };
 
   return (

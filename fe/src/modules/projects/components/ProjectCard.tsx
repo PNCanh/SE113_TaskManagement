@@ -1,7 +1,7 @@
-import { PROJECTS } from '../projects';
+import type { Project } from '../projects';
 
 interface ProjectCardProps {
-  project: (typeof PROJECTS)[number];
+  project: Project;
   onSelect: () => void;
 }
 
@@ -14,8 +14,12 @@ export function ProjectCard({ project, onSelect }: ProjectCardProps) {
       aria-label={`Mở dự án ${project.title}`}
     >
       <div>
-        <h3 className="text-sm font-semibold text-slate-950 leading-snug">{project.title}</h3>
-        <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">{project.description}</p>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-semibold text-slate-950 leading-snug">{project.title}</h3>
+          {project.archived && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Lưu trữ</span>}
+        </div>
+        <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">{project.description || 'Chưa có mô tả.'}</p>
+        <p className="mt-2 text-[11px] text-slate-400">{project.memberList.length} thành viên</p>
       </div>
       <div className="mt-5">
         <div className="flex items-center justify-between text-xs text-slate-500 mb-2">

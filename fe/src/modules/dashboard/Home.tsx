@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { NotificationManagement, type AppNotification } from '../notifications/components/NotificationManagement';
+import { useCallback, useEffect, useState } from 'react';
+import { errorMessage, notificationsApi, projectsApi, tasksApi, type AppNotification } from '../../shared/api';
+import { useSession } from '../../shared/auth/session';
+import { GlobalSearch } from '../../shared/components/GlobalSearch';
+import { NotificationManagement } from '../notifications/components/NotificationManagement';
 import { CreateProject } from '../projects/components/CreateProject';
 import { ProjectCard } from '../projects/components/ProjectCard';
 import { ProjectDetail } from '../projects/components/ProjectDetail';
-import { createProject, createTask, PROJECTS, PROJECT_TASKS, type ProjectInput, type ProjectTask, type TaskInput } from '../projects/projects';
+import { formatDate, initials, todayISO, type Project, type ProjectInput, type ProjectTask, type UserSummary } from '../projects/projects';
 import { AccountSettings } from '../settings/components/AccountSettings';
+import { TaskDetailModal } from '../tasks/components/TaskDetailModal';
 import { TaskManagement } from '../tasks/components/TaskManagement';
 import { UserManagement } from '../users/components/UserManagement';
 
@@ -14,163 +18,121 @@ interface HomeProps {
   onLogout: () => void;
 }
 
-interface TaskItem {
-  id: string;
-  code: string;
-  title: string;
-  dueText: string;
-  dueType: 'urgent' | 'warning' | 'normal' | 'done';
-  assignee: string;
-  assigneeColor: string;
-  isCompleted: boolean;
-  isMine: boolean;
+type Feedback = { type: 'success' | 'error'; text: string } | null;
+
+const AVATAR_COLORS = ['bg-blue-100 text-blue-700', 'bg-emerald-100 text-emerald-700', 'bg-sky-100 text-sky-800', 'bg-amber-100 text-amber-700', 'bg-teal-100 text-teal-700', 'bg-rose-100 text-rose-700'];
+const avatarColor = (id: string) => AVATAR_COLORS[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATAR_COLORS.length];
+const NOTIFICATION_POLL_MS = 60_000;
+
+/** Nhãn hạn chót cho dashboard. */
+function dueInfo(task: ProjectTask): { text: string; type: 'urgent' | 'warning' | 'normal' | 'done' } {
+  if (task.status === 'Hoàn thành') return { text: 'Đã xong', type: 'done' };
+  if (!task.dueDate) return { text: 'Không hạn', type: 'normal' };
+  if (task.dueDate < todayISO()) return { text: `Trễ hạn ${formatDate(task.dueDate).slice(0, 5)}`, type: 'urgent' };
+  if (task.dueDate === todayISO()) return { text: 'Hôm nay', type: 'warning' };
+  if (task.dueDate === todayISO(1)) return { text: 'Ngày mai', type: 'normal' };
+  return { text: formatDate(task.dueDate).slice(0, 5), type: 'normal' };
 }
 
-const INITIAL_TASKS: TaskItem[] = [
-  {
-    id: 't1',
-    code: 'TF-442',
-    title: 'Tối ưu hóa thời gian tải Dashboard và Widget số liệu',
-    dueText: 'Hôm nay, 17:00',
-    dueType: 'urgent',
-    assignee: 'LN',
-    assigneeColor: 'bg-blue-100 text-blue-700',
-    isCompleted: false,
-    isMine: true,
-  },
-  {
-    id: 't2',
-    code: 'TF-388',
-    title: 'Kiểm thử bảo mật luồng xác thực 2FA SMS & App',
-    dueText: 'Ngày mai',
-    dueType: 'normal',
-    assignee: 'VM',
-    assigneeColor: 'bg-emerald-100 text-emerald-700',
-    isCompleted: false,
-    isMine: false,
-  },
-  {
-    id: 't3',
-    code: 'TF-412',
-    title: 'Soạn thảo tài liệu API Endpoint hướng dẫn đối tác',
-    dueText: '26/10',
-    dueType: 'normal',
-    assignee: 'MT',
-    assigneeColor: 'bg-sky-100 text-sky-800',
-    isCompleted: false,
-    isMine: false,
-  },
-  {
-    id: 't4',
-    code: 'TF-501',
-    title: 'Cập nhật hình ảnh banner sự kiện ra mắt Q4',
-    dueText: 'Hôm nay, 16:30',
-    dueType: 'warning',
-    assignee: 'PA',
-    assigneeColor: 'bg-amber-100 text-amber-700',
-    isCompleted: false,
-    isMine: false,
-  },
-  {
-    id: 't5',
-    code: 'TF-430',
-    title: 'Họp đồng bộ yêu cầu sản phẩm Sprint 15',
-    dueText: 'Đã xong',
-    dueType: 'done',
-    assignee: 'LN',
-    assigneeColor: 'bg-blue-100 text-blue-700',
-    isCompleted: true,
-    isMine: true,
-  },
-];
-
-const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  { id: '1', title: 'Công việc đã hoàn thành', body: 'Minh Tuấn đã hoàn thành kiểm thử Webhook', time: '10 phút trước', read: false },
-  { id: '2', title: 'Bạn được phân công', body: 'Phương Anh đã giao cho bạn công việc chuẩn bị tài liệu Q4', time: '35 phút trước', read: false },
-  { id: '3', title: 'Nhắc hạn công việc', body: 'Cuộc họp Review Sprint 14 diễn ra lúc 14:00', time: '2 giờ trước', read: true },
-];
-
 export function Home({ route, onNavigate, onLogout }: HomeProps) {
-  const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS);
+  const session = useSession();
+  const me = session!.user;
+  const isAdmin = me.roleCode === 'admin';
   const [taskFilter, setTaskFilter] = useState<'all' | 'mine'>('all');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [activeNav, setActiveNav] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [projects, setProjects] = useState(PROJECTS);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [projectFilter, setProjectFilter] = useState('active');
-  const [projectTasks, setProjectTasks] = useState<Record<string, ProjectTask[]>>(() =>
-    Object.fromEntries(Object.entries(PROJECT_TASKS).map(([id, items]) => [id, [...items]]))
-  );
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
-  const [feedback, setFeedback] = useState('');
+  const [tasks, setTasks] = useState<ProjectTask[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [feedback, setFeedbackState] = useState<Feedback>(null);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<UserSummary | null>(null);
+  const [taskAssigneePreset, setTaskAssigneePreset] = useState<string | null>(null);
 
-  const toggleTask = (id: string) => {
-    setTasks(prev =>
-      prev.map(t =>
-        t.id === id
-          ? { ...t, isCompleted: !t.isCompleted, dueType: !t.isCompleted ? 'done' : 'normal', dueText: !t.isCompleted ? 'Đã xong' : 'Hôm nay' }
-          : t
-      )
-    );
+  const setFeedback = useCallback((text?: string, type: 'success' | 'error' = 'success') => {
+    if (text) setFeedbackState({ type, text });
+  }, []);
+  const showError = useCallback((error: unknown) => setFeedback(errorMessage(error), 'error'), [setFeedback]);
+
+  const loadProjects = useCallback(
+    () => projectsApi.list('all').then(setProjects).catch(showError).finally(() => setProjectsLoaded(true)),
+    [showError],
+  );
+  // Dữ liệu cho dashboard: công việc trong các dự án đang hoạt động
+  const loadTasks = useCallback(
+    () => tasksApi.list({ pageSize: 100, sort: 'due' }).then(result => setTasks(result.data)).catch(showError),
+    [showError],
+  );
+  const loadNotifications = useCallback(
+    () => notificationsApi.list().then(result => { setNotifications(result.data); setUnreadCount(result.meta.unreadCount ?? 0); }).catch(() => undefined),
+    [],
+  );
+
+  useEffect(() => { loadProjects(); loadTasks(); }, [loadProjects, loadTasks]);
+  useEffect(() => {
+    loadNotifications();
+    const timer = setInterval(loadNotifications, NOTIFICATION_POLL_MS);
+    return () => clearInterval(timer);
+  }, [loadNotifications]);
+
+  /** Sau mỗi thay đổi: tải lại dự án, công việc, thông báo và hiện thông điệp. */
+  const refreshAll = useCallback((message?: string) => {
+    loadProjects();
+    loadTasks();
+    loadNotifications();
+    setFeedback(message);
+  }, [loadProjects, loadTasks, loadNotifications, setFeedback]);
+
+  const isMine = (task: ProjectTask) => task.assigneeIds.includes(me.id) || task.createdById === me.id;
+  const openTasks = tasks.filter(task => task.status !== 'Hoàn thành');
+  const today = todayISO();
+  const overdueTasks = openTasks.filter(task => task.dueDate && task.dueDate < today);
+  const dueSoonTasks = openTasks.filter(task => task.dueDate && task.dueDate >= today && task.dueDate <= todayISO(2));
+  const inProgressCount = tasks.filter(task => task.status === 'Đang làm').length;
+  const onTrackRate = openTasks.length ? Math.round(((openTasks.length - overdueTasks.length) / openTasks.length) * 1000) / 10 : 100;
+  const activeProjects = projects.filter(project => !project.archived);
+  const doneCount = tasks.length - openTasks.length;
+  const overallProgress = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+  const myOpenCount = openTasks.filter(isMine).length;
+  const todayCount = openTasks.filter(task => isMine(task) && task.dueDate && task.dueDate <= today).length;
+  const projectsEndingSoon = activeProjects.filter(project => project.endDate && project.endDate >= today && project.endDate <= todayISO(7)).length;
+  const upcoming = openTasks.filter(task => task.dueDate && task.dueDate >= today).slice(0, 4);
+  const filteredList = tasks.filter(task => (taskFilter === 'mine' ? isMine(task) : true));
+  const filteredTasks = [...filteredList.filter(task => task.status !== 'Hoàn thành'), ...filteredList.filter(task => task.status === 'Hoàn thành')].slice(0, 6);
+  const todayLabel = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const selectedProjectId = route.startsWith('projects/') && route !== 'projects/new' ? route.split('/')[1] : null;
+
+  const toggleTask = async (task: ProjectTask) => {
+    try {
+      await tasksApi.update(task.id, { status: task.status === 'Hoàn thành' ? 'Cần làm' : 'Hoàn thành' });
+      refreshAll();
+    } catch (error) {
+      showError(error);
+    }
   };
 
-  const filteredTasks = tasks.filter(t => (taskFilter === 'mine' ? t.isMine : true));
-  const unreadCount = notifications.filter(n => !n.read).length;
-  const selectedProject = projects.find(project => project.id === route.split('/')[1]);
-  const addNotification = (title: string, body: string) => setNotifications(current => [{ id: `n-${Date.now()}`, title, body, time: 'Vừa xong', read: false }, ...current]);
-  const handleCreateProject = (input: ProjectInput) => {
-    const project = createProject(input, `p-${Date.now()}`);
-    setProjects(current => [project, ...current]);
-    setFeedback('Đã tạo dự án thành công.');
+  const handleCreateProject = async (input: ProjectInput) => {
+    const project = await projectsApi.create(input);
+    refreshAll('Đã tạo dự án thành công.');
     onNavigate(`projects/${project.id}`);
   };
-  const handleCreateTask = (projectId: string, input: TaskInput) => {
-    const project = projects.find(item => item.id === projectId);
-    if (!project || project.archived || (input.assignees ?? [input.assignee]).some(member => !(project.members ?? ['Linh Nguyễn', 'Minh Tuấn', 'Phương Anh', 'Văn Minh']).includes(member))) throw new Error('Invalid project members');
-    const task = { ...createTask(input, `TF-${Date.now()}`), createdBy: 'Linh Nguyễn' };
-    const nextTasks = [...(projectTasks[projectId] ?? []), task];
-    setProjectTasks(current => ({ ...current, [projectId]: nextTasks }));
-    setProjects(current => current.map(project => {
-      if (project.id !== projectId) return project;
-      const completed = nextTasks.filter(item => item.status === 'Hoàn thành').length;
-      return {
-        ...project,
-        tasksCount: `${completed}/${nextTasks.length} công việc`,
-        progress: Math.round(completed / nextTasks.length * 100),
-      };
-    }));
-    setFeedback('Đã tạo và phân công công việc.');
-    addNotification('Công việc mới được phân công', `${task.title} đã được giao cho ${task.assignee}.`);
+
+  const markRead = async (id: string) => {
+    setNotifications(current => current.map(item => item.id === id ? { ...item, read: true } : item));
+    setUnreadCount(count => Math.max(0, count - 1));
+    await notificationsApi.markRead(id).catch(showError);
   };
-  const handleUpdateProject = (projectId: string, input: ProjectInput) => {
-    const validated = createProject(input, projectId);
-    setProjects(current => current.map(project => project.id === projectId ? { ...project, ...input, title: validated.title, description: validated.description } : project));
-    setFeedback('Đã cập nhật dự án.');
-  };
-  const handleDeleteProject = (projectId: string) => {
-    if (!window.confirm('Bạn có chắc muốn xóa dự án này?')) return;
-    setProjects(current => current.filter(project => project.id !== projectId));
-    setProjectTasks(current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== projectId)));
-    setFeedback('Đã xóa dự án.');
-    onNavigate('projects');
-  };
-  const handleUpdateTask = (projectId: string, taskId: string, updates: Partial<ProjectTask>) => {
-    const nextTasks = (projectTasks[projectId] ?? []).map(task => task.id === taskId ? { ...task, ...updates } : task);
-    setProjectTasks(current => ({ ...current, [projectId]: nextTasks }));
-    const completed = nextTasks.filter(task => task.status === 'Hoàn thành').length;
-    setProjects(current => current.map(project => project.id === projectId ? { ...project, tasksCount: `${completed}/${nextTasks.length} công việc`, progress: nextTasks.length ? Math.round(completed / nextTasks.length * 100) : 0 } : project));
-    setFeedback('Đã cập nhật công việc.');
-    addNotification('Công việc đã được cập nhật', `${updates.title ?? 'Một công việc'} vừa có thay đổi.`);
-  };
-  const handleDeleteTask = (projectId: string, taskId: string) => {
-    if (!window.confirm('Bạn có chắc muốn xóa công việc này?')) return;
-    const nextTasks = (projectTasks[projectId] ?? []).filter(task => task.id !== taskId);
-    setProjectTasks(current => ({ ...current, [projectId]: nextTasks }));
-    const completed = nextTasks.filter(task => task.status === 'Hoàn thành').length;
-    setProjects(current => current.map(project => project.id === projectId ? { ...project, tasksCount: `${completed}/${nextTasks.length} công việc`, progress: nextTasks.length ? Math.round(completed / nextTasks.length * 100) : 0 } : project));
-    setFeedback('Đã xóa công việc.');
-    addNotification('Công việc đã bị xóa', `Một công việc trong dự án vừa được xóa.`);
+
+  const markAllRead = async () => {
+    setNotifications(current => current.map(item => ({ ...item, read: true })));
+    setUnreadCount(0);
+    await notificationsApi.markAllRead().catch(showError);
   };
 
   return (
@@ -222,8 +184,8 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </svg>
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-xs font-semibold text-slate-900 truncate">Alpha TechCorp</span>
-                <span className="text-[11px] text-slate-500 truncate">Công nghệ & Phần mềm</span>
+                <span className="text-xs font-semibold text-slate-900 truncate">Không gian của {me.fullName}</span>
+                <span className="text-[11px] text-slate-500 truncate">{activeProjects.length} dự án đang hoạt động</span>
               </div>
             </div>
             <svg className="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -273,7 +235,7 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
             </button>
 
             <button
-              onClick={() => onNavigate('tasks')}
+              onClick={() => { setTaskAssigneePreset(null); onNavigate('tasks'); }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
                 route === 'tasks'
                   ? 'bg-slate-100 text-slate-950 font-semibold'
@@ -287,9 +249,11 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </svg>
                 <span>Công việc</span>
               </div>
-              <span className="bg-slate-100 text-slate-600 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-slate-200">
-                12
-              </span>
+              {myOpenCount > 0 && (
+                <span className="bg-slate-100 text-slate-600 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-slate-200" title="Công việc chưa xong của bạn">
+                  {myOpenCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -308,9 +272,12 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </svg>
                 <span>Thông báo</span>
               </div>
+              {unreadCount > 0 && (
+                <span className="bg-red-50 text-red-600 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-red-200">{unreadCount}</span>
+              )}
             </button>
 
-            <button
+            {isAdmin && <button
               onClick={() => onNavigate('users')}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
                 route === 'users'
@@ -327,7 +294,7 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </svg>
                 <span>Quản trị người dùng</span>
               </div>
-            </button>
+            </button>}
 
           </div>
         </div>
@@ -382,41 +349,15 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
               </svg>
             </button>
 
-            <div className="relative w-full">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              </div>
-              <input
-                type="text"
-                placeholder="Tìm kiếm dự án, công việc, thành viên..."
-                className="w-full pl-9 pr-12 py-1.5 bg-slate-100 hover:bg-slate-100/80 focus:bg-white text-xs sm:text-sm text-slate-800 placeholder-slate-400 rounded-lg border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
-              />
-              <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
-                <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded">
-                  ⌘ K
-                </kbd>
-              </div>
-            </div>
+            <GlobalSearch
+              onOpenProject={projectId => onNavigate(`projects/${projectId}`)}
+              onOpenTask={setOpenTaskId}
+              onOpenUser={setSelectedUser}
+            />
           </div>
 
           {/* Right Header Actions */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            {/* Team Avatars Stack */}
-            <div className="hidden sm:flex items-center -space-x-1.5">
-              <div className="w-7 h-7 rounded-full bg-slate-800 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                TH
-              </div>
-              <div className="w-7 h-7 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                VM
-              </div>
-              <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                +5
-              </div>
-            </div>
-
             {/* Quick Action Button: + Tạo mới */}
             <button onClick={() => onNavigate('tasks')} className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -447,13 +388,14 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
                   <div className="p-3 border-b border-slate-100 flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-800">Thông báo</span>
-                    <button type="button" onClick={() => setNotifications(current => current.map(notification => ({ ...notification, read: true })))} className="text-[11px] font-medium text-blue-600 cursor-pointer hover:underline">
+                    <button type="button" onClick={markAllRead} className="text-[11px] font-medium text-blue-600 cursor-pointer hover:underline">
                       Đánh dấu đã đọc
                     </button>
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                    {notifications.map(n => (
-                      <button type="button" key={n.id} onClick={() => setNotifications(current => current.map(notification => notification.id === n.id ? { ...notification, read: true } : notification))} className={`block w-full p-3 text-left hover:bg-slate-50 transition cursor-pointer ${n.read ? 'bg-white' : 'bg-blue-50/60'}`}>
+                    {!notifications.length && <p className="p-4 text-center text-xs text-slate-500">Chưa có thông báo nào.</p>}
+                    {notifications.slice(0, 10).map(n => (
+                      <button type="button" key={n.id} onClick={() => { if (!n.read) markRead(n.id); if (n.projectId) { setShowNotifications(false); onNavigate(`projects/${n.projectId}`); } }} className={`block w-full p-3 text-left hover:bg-slate-50 transition cursor-pointer ${n.read ? 'bg-white' : 'bg-blue-50/60'}`}>
                         <p className="text-xs font-semibold text-slate-800">{n.title}</p>
                         <p className="mt-0.5 text-xs text-slate-600 leading-snug">{n.body}</p>
                         <span className="text-[10px] text-slate-400 mt-1 block">{n.time}</span>
@@ -471,16 +413,14 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center gap-2.5 pl-1.5 pr-2 py-1 hover:bg-slate-200/50 rounded-lg transition cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-slate-300 overflow-hidden ring-1 ring-slate-300">
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80"
-                    alt="Linh Nguyễn"
-                    className="w-full h-full object-cover"
-                  />
+                <div className={`w-8 h-8 rounded-full overflow-hidden ring-1 ring-slate-300 flex items-center justify-center text-[11px] font-bold ${avatarColor(me.id)}`}>
+                  {me.avatarUrl ? (
+                    <img src={me.avatarUrl} alt={me.fullName} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                  ) : initials(me.fullName)}
                 </div>
                 <div className="hidden md:flex flex-col text-left">
-                  <span className="text-xs font-bold text-slate-900 leading-tight">Linh Nguyễn</span>
-                  <span className="text-[10px] text-slate-500 leading-tight">Quản trị viên</span>
+                  <span className="text-xs font-bold text-slate-900 leading-tight">{me.fullName}</span>
+                  <span className="text-[10px] text-slate-500 leading-tight">{isAdmin ? 'Quản trị viên' : 'Thành viên'}</span>
                 </div>
                 <svg className="w-3.5 h-3.5 text-slate-400 hidden md:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M6 9l6 6 6-6" />
@@ -491,8 +431,8 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
               {showUserMenu && (
                 <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-50 py-1">
                   <div className="px-3 py-2 border-b border-slate-100">
-                    <p className="text-xs font-semibold text-slate-800">Linh Nguyễn</p>
-                    <p className="text-[11px] text-slate-400 truncate">linh.nguyen@alphacorp.vn</p>
+                    <p className="text-xs font-semibold text-slate-800">{me.fullName}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{me.email}</p>
                   </div>
                   <button
                     onClick={() => {
@@ -542,11 +482,11 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
         {/* DASHBOARD CONTENT BODY                                    */}
         {/* --------------------------------------------------------- */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto flex flex-col gap-6">
-          {feedback && <div role="status" className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><span>{feedback}</span><button type="button" onClick={() => setFeedback('')} className="min-h-11 px-2 font-semibold">Đóng</button></div>}
+          {feedback && <div role="status" className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${feedback.type === 'error' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}><span>{feedback.text}</span><button type="button" onClick={() => setFeedbackState(null)} className="min-h-11 px-2 font-semibold">Đóng</button></div>}
           {route === 'tasks' ? (
-            <TaskManagement projects={projects} projectTasks={projectTasks} onCreateTask={handleCreateTask} onUpdateTask={handleUpdateTask} onDeleteTask={handleDeleteTask} />
+            <TaskManagement key={taskAssigneePreset ?? 'all'} projects={projects} onChanged={refreshAll} initialAssigneeId={taskAssigneePreset ?? undefined} />
           ) : route === 'notifications' ? (
-            <NotificationManagement notifications={notifications} onMarkRead={id => setNotifications(current => current.map(notification => notification.id === id ? { ...notification, read: true } : notification))} onMarkAllRead={() => setNotifications(current => current.map(notification => ({ ...notification, read: true })))} />
+            <NotificationManagement notifications={notifications} onMarkRead={markRead} onMarkAllRead={markAllRead} onOpenProject={projectId => onNavigate(`projects/${projectId}`)} />
           ) : route === 'users' ? (
             <UserManagement />
           ) : route === 'settings' ? (
@@ -554,15 +494,14 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
           ) : route.startsWith('projects') ? (
             route === 'projects/new' ? (
               <CreateProject onCancel={() => onNavigate('projects')} onCreate={handleCreateProject} />
-            ) : selectedProject ? (
+            ) : selectedProjectId ? (
               <ProjectDetail
-                project={selectedProject}
-                tasks={projectTasks[selectedProject.id] ?? []}
+                key={selectedProjectId}
+                projectId={selectedProjectId}
+                currentUserId={me.id}
                 onBack={() => onNavigate('projects')}
-                onCreateTask={input => handleCreateTask(selectedProject.id, input)}
-                onUpdateProject={input => handleUpdateProject(selectedProject.id, input)}
-                onDeleteProject={() => handleDeleteProject(selectedProject.id)}
-                onArchive={() => { if (window.confirm(selectedProject.archived ? 'Khôi phục dự án này?' : 'Lưu trữ dự án này?')) setProjects(current => current.map(project => project.id === selectedProject.id ? { ...project, archived: !project.archived } : project)); }}
+                onChanged={refreshAll}
+                onDeleted={() => { refreshAll('Đã xóa dự án.'); onNavigate('projects'); }}
               />
             ) : (
               <>
@@ -570,7 +509,7 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                   <div>
                     <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Tất cả dự án</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                      Theo dõi tiến độ của {projects.length} dự án trong không gian Alpha TechCorp.
+                      {projectsLoaded ? `Theo dõi tiến độ của ${projects.length} dự án bạn tham gia.` : 'Đang tải dự án...'}
                     </p>
                   </div>
                   <button onClick={() => onNavigate('projects/new')} className="self-start sm:self-auto flex min-h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">
@@ -612,12 +551,12 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
                   Tổng quan công việc
                 </h1>
-                <span className="text-xs sm:text-sm text-slate-500">
-                  Thứ Tư, 24 Tháng 10
+                <span className="text-xs sm:text-sm text-slate-500 first-letter:uppercase">
+                  {todayLabel}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Hôm nay bạn có 5 công việc cần hoàn thành và 2 dự án sắp đến hạn.
+                Xin chào {me.fullName}! Bạn có {todayCount} công việc cần hoàn thành hôm nay (kể cả trễ hạn) và {projectsEndingSoon} dự án sắp kết thúc trong 7 ngày.
               </p>
             </div>
 
@@ -632,79 +571,75 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
 
           {/* 4 Metric Cards Row */}
           <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-slate-200 bg-white divide-x divide-y divide-slate-200 lg:grid-cols-4 lg:divide-y-0">
-            {/* Card 1: Đang thực hiện */}
             <div className="p-4 sm:p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Đang thực hiện</span>
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">28</span>
-                <span className="text-xs text-slate-500 font-medium">nhiệm vụ</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{inProgressCount}</span>
+                <span className="text-xs text-slate-500 font-medium">/ {openTasks.length} việc chưa xong</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-blue-600 h-full w-[65%] rounded-full" />
+                <div className="bg-blue-600 h-full rounded-full" style={{ width: `${openTasks.length ? (inProgressCount / openTasks.length) * 100 : 0}%` }} />
               </div>
             </div>
 
-            {/* Card 2: Đúng tiến độ */}
             <div className="p-4 sm:p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Đúng tiến độ</span>
+                {overdueTasks.length > 0 && <span className="text-rose-600 font-bold bg-rose-50 px-1.5 py-0.5 rounded text-[11px]">{overdueTasks.length} trễ hạn</span>}
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">86.4%</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{onTrackRate}%</span>
                 <span className="text-xs text-slate-500 font-medium">tỷ lệ</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-teal-600 h-full w-[86.4%] rounded-full" />
+                <div className="bg-teal-600 h-full rounded-full" style={{ width: `${onTrackRate}%` }} />
               </div>
             </div>
 
-            {/* Card 3: Sắp đến hạn (48h) */}
             <div className="p-4 sm:p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Sắp đến hạn (48h)</span>
-                <span className="text-amber-600 font-bold bg-amber-50 px-1.5 py-0.5 rounded text-[11px]">
-                  3 khẩn cấp
-                </span>
+                {dueSoonTasks.some(task => task.priority === 'Cao' || task.priority === 'Khẩn cấp') && (
+                  <span className="text-amber-600 font-bold bg-amber-50 px-1.5 py-0.5 rounded text-[11px]">
+                    {dueSoonTasks.filter(task => task.priority === 'Cao' || task.priority === 'Khẩn cấp').length} ưu tiên cao
+                  </span>
+                )}
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">5</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{dueSoonTasks.length}</span>
                 <span className="text-xs text-slate-500 font-medium">công việc</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full w-[40%] rounded-full" />
+                <div className="bg-amber-500 h-full rounded-full" style={{ width: `${openTasks.length ? (dueSoonTasks.length / openTasks.length) * 100 : 0}%` }} />
               </div>
             </div>
 
-            {/* Card 4: Dự án kích hoạt */}
             <div className="p-4 sm:p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                <span>Dự án kích hoạt</span>
+                <span>Dự án hoạt động</span>
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">6/8</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{activeProjects.length}/{projects.length}</span>
                 <span className="text-xs text-slate-500 font-medium">dự án</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-blue-700 h-full w-[75%] rounded-full" />
+                <div className="bg-blue-700 h-full rounded-full" style={{ width: `${projects.length ? (activeProjects.length / projects.length) * 100 : 0}%` }} />
               </div>
             </div>
           </div>
 
           {/* Main 2-Column Section */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* ----------------------------------------------------- */}
-            {/* LEFT 8 COLS: Dự án đang theo dõi & Công việc ưu tiên */}
-            {/* ----------------------------------------------------- */}
             <div className="lg:col-span-8 flex flex-col gap-6">
-              {/* SECTION: Dự án đang theo dõi */}
+              {/* SECTION: Dự án gần đây */}
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900">Dự án gần đây</h2>
                     <span className="text-[11px] font-semibold px-2 py-0.5 bg-slate-200/80 text-slate-700 rounded-full">
-                      3 hoạt động
+                      {activeProjects.length} hoạt động
                     </span>
                   </div>
                   <button
@@ -715,122 +650,113 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {projects.slice(0, 3).map(project => (
-                    <ProjectCard key={project.id} project={project} onSelect={() => onNavigate(`projects/${project.id}`)} />
-                  ))}
-                </div>
+                {projectsLoaded && !activeProjects.length ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+                    Bạn chưa tham gia dự án nào. <button type="button" onClick={() => onNavigate('projects/new')} className="font-semibold text-blue-700 hover:underline">Tạo dự án đầu tiên</button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                    {activeProjects.slice(0, 3).map(project => (
+                      <ProjectCard key={project.id} project={project} onSelect={() => onNavigate(`projects/${project.id}`)} />
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* SECTION: Công việc ưu tiên hôm nay */}
+              {/* SECTION: Công việc gần đây & ưu tiên */}
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900">Công việc gần đây & ưu tiên</h2>
                     <span className="text-[11px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full border border-slate-200/60">
-                      5 việc
+                      {filteredTasks.length} việc
                     </span>
                   </div>
 
-                  {/* Filter Tabs */}
                   <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
                     <button
                       onClick={() => setTaskFilter('all')}
-                      className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                        taskFilter === 'all'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-500 hover:text-slate-900'
-                      }`}
+                      className={`px-3 py-1 rounded-md transition cursor-pointer ${taskFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
                     >
                       Tất cả
                     </button>
                     <button
                       onClick={() => setTaskFilter('mine')}
-                      className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                        taskFilter === 'mine'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-500 hover:text-slate-900'
-                      }`}
+                      className={`px-3 py-1 rounded-md transition cursor-pointer ${taskFilter === 'mine' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
                     >
                       Của tôi
                     </button>
                   </div>
                 </div>
 
-                {/* Tasks Checklist */}
                 <div className="divide-y divide-slate-100">
-                  {filteredTasks.map(t => (
-                    <div
-                      key={t.id}
-                      onClick={() => toggleTask(t.id)}
-                      className="py-3 sm:py-3.5 flex items-center justify-between gap-3 group cursor-pointer hover:bg-slate-50/60 -mx-2 px-2 rounded-lg transition"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <input
-                          type="checkbox"
-                          checked={t.isCompleted}
-                          onChange={() => {}} // handled by parent div
-                          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer accent-blue-600 shrink-0"
-                        />
-                        <span
-                          className={`text-xs sm:text-sm font-medium transition truncate ${
-                            t.isCompleted ? 'line-through text-slate-400' : 'text-slate-800'
-                          }`}
-                        >
-                          {t.title}
-                        </span>
-                      </div>
+                  {!filteredTasks.length && <p className="py-6 text-center text-sm text-slate-500">Chưa có công việc nào.</p>}
+                  {filteredTasks.map(task => {
+                    const due = dueInfo(task);
+                    const done = task.status === 'Hoàn thành';
+                    const firstAssignee = task.assigneeList[0];
+                    return (
+                      <div
+                        key={task.id}
+                        onClick={() => setOpenTaskId(task.id)}
+                        className="py-3 sm:py-3.5 flex items-center justify-between gap-3 group cursor-pointer hover:bg-slate-50/60 -mx-2 px-2 rounded-lg transition"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={done}
+                            onClick={event => event.stopPropagation()}
+                            onChange={() => toggleTask(task)}
+                            aria-label={done ? 'Mở lại công việc' : 'Đánh dấu hoàn thành'}
+                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer accent-blue-600 shrink-0"
+                          />
+                          <span className={`text-xs sm:text-sm font-medium transition truncate ${done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                            {task.title}
+                          </span>
+                        </div>
 
-                      <div className="flex items-center gap-3 sm:gap-4 shrink-0 text-right">
-                        <span
-                          className={`text-[11px] sm:text-xs font-semibold ${
-                            t.dueType === 'urgent'
-                              ? 'text-rose-600'
-                              : t.dueType === 'warning'
-                              ? 'text-amber-600'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {t.dueText}
-                        </span>
-                        <span className="font-mono text-[11px] sm:text-xs text-slate-400">
-                          {t.code}
-                        </span>
-                        <div
-                          className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${t.assigneeColor}`}
-                        >
-                          {t.assignee}
+                        <div className="flex items-center gap-3 sm:gap-4 shrink-0 text-right">
+                          <span className={`text-[11px] sm:text-xs font-semibold ${due.type === 'urgent' ? 'text-rose-600' : due.type === 'warning' ? 'text-amber-600' : 'text-slate-400'}`}>
+                            {due.text}
+                          </span>
+                          <span className="hidden sm:inline max-w-28 truncate text-[11px] sm:text-xs text-slate-400">
+                            {task.projectTitle}
+                          </span>
+                          <div
+                            title={task.assignee || 'Chưa giao'}
+                            className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${firstAssignee ? avatarColor(firstAssignee.id) : 'bg-slate-100 text-slate-400'}`}
+                          >
+                            {firstAssignee ? initials(firstAssignee.fullName) : '—'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
+                <button type="button" onClick={() => onNavigate('tasks')} className="mt-3 min-h-11 text-xs font-semibold text-slate-700 hover:underline">Xem tất cả công việc →</button>
               </div>
             </div>
 
-            {/* ----------------------------------------------------- */}
-            {/* RIGHT 4 COLS: Sprint Progress, Upcoming & Team Activity */}
-            {/* ----------------------------------------------------- */}
             <div className="lg:col-span-4 flex flex-col gap-5">
-              {/* Card 1: Tiến độ Sprint #14 */}
+              {/* Card 1: Tiến độ chung */}
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-slate-900">Tiến độ Sprint #14</h3>
-                  <span className="text-base font-extrabold text-blue-600">68%</span>
+                  <h3 className="text-sm font-bold text-slate-900">Tiến độ chung</h3>
+                  <span className="text-base font-extrabold text-blue-600">{overallProgress}%</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-3">
-                  <div className="bg-blue-600 h-full w-[68%] rounded-full" />
+                  <div className="bg-blue-600 h-full rounded-full" style={{ width: `${overallProgress}%` }} />
                 </div>
                 <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                  <span>32 / 47 tasks</span>
-                  <span>Còn 3 ngày</span>
+                  <span>{doneCount} / {tasks.length} công việc</span>
+                  <span>{activeProjects.length} dự án</span>
                 </div>
               </div>
 
-              {/* Card 2: Lịch sắp tới */}
+              {/* Card 2: Hạn sắp tới */}
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3.5">
-                  <h3 className="text-sm font-bold text-slate-900">Lịch sắp tới</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Hạn sắp tới</h3>
                   <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
                     <line x1="16" y1="2" x2="16" y2="6" />
@@ -840,74 +766,37 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </div>
 
                 <div className="flex flex-col divide-y divide-slate-100">
-                  <div className="py-2.5 first:pt-0 flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-semibold text-slate-900 leading-snug">
-                        Daily Standup Frontend
-                      </h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5">09:30 • Google Meet</p>
-                    </div>
-                    <span className="text-xs font-semibold text-blue-600">15p</span>
-                  </div>
-
-                  <div className="py-2.5 flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-semibold text-slate-900 leading-snug">
-                        Review Thiết kế Sprint 14
-                      </h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5">14:00 • Phòng A2</p>
-                    </div>
-                    <span className="text-xs font-semibold text-blue-600">45p</span>
-                  </div>
-
-                  <div className="py-2.5 last:pb-0 flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-semibold text-slate-900 leading-snug">
-                        Release Alpha Build v3.0
-                      </h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5">28/10 • Cột mốc</p>
-                    </div>
-                    <svg className="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-                      <line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" strokeWidth="2" />
-                    </svg>
-                  </div>
+                  {!upcoming.length && <p className="text-xs text-slate-500">Không có hạn chót nào sắp tới.</p>}
+                  {upcoming.map(task => (
+                    <button type="button" key={task.id} onClick={() => setOpenTaskId(task.id)} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-left">
+                      <div className="min-w-0">
+                        <h4 className="truncate text-xs font-semibold text-slate-900 leading-snug">{task.title}</h4>
+                        <p className="truncate text-[11px] text-slate-400 mt-0.5">{task.projectTitle} • {task.priority}</p>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-blue-600">{dueInfo(task).text}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Card 3: Hoạt động nhóm */}
+              {/* Card 3: Hoạt động gần đây (từ thông báo) */}
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3.5">
-                  <h3 className="text-sm font-bold text-slate-900">Hoạt động nhóm</h3>
-                  <span className="text-[11px] font-medium text-slate-400">Gần đây</span>
+                  <h3 className="text-sm font-bold text-slate-900">Hoạt động gần đây</h3>
+                  <button type="button" onClick={() => onNavigate('notifications')} className="text-[11px] font-medium text-slate-400 hover:underline">Xem tất cả</button>
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-teal-100 text-teal-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      MT
+                  {!notifications.length && <p className="text-xs text-slate-500">Chưa có hoạt động nào.</p>}
+                  {notifications.slice(0, 4).map(notification => (
+                    <div key={notification.id} className="flex items-start gap-2.5">
+                      <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.read ? 'bg-slate-300' : 'bg-blue-600'}`} />
+                      <div className="text-xs leading-relaxed min-w-0">
+                        <p className="text-slate-700">{notification.title}</p>
+                        <span className="text-[10px] text-slate-400 block mt-0.5">{notification.time}</span>
+                      </div>
                     </div>
-                    <div className="text-xs leading-relaxed">
-                      <p className="text-slate-700">
-                        <span className="font-semibold text-slate-900">Minh Tuấn</span> hoàn thành{' '}
-                        <span className="text-blue-600 font-medium">Kiểm thử Webhook</span>
-                      </p>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">10 phút trước</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                      PA
-                    </div>
-                    <div className="text-xs leading-relaxed">
-                      <p className="text-slate-700">
-                        <span className="font-semibold text-slate-900">Phương Anh</span> tải lên{' '}
-                        <span className="text-slate-800 font-medium">kế hoạch Q4.pdf</span>
-                      </p>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">35 phút trước</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -916,6 +805,41 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
           )}
         </main>
       </div>
+
+      {selectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-label="Thông tin người dùng" onClick={() => setSelectedUser(null)}>
+          <div className="w-full max-w-md rounded-xl bg-white p-5" onClick={event => event.stopPropagation()}>
+            <div className="flex items-center gap-3">
+              <div className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold ${avatarColor(selectedUser.id)}`}>
+                {selectedUser.avatarUrl ? <img src={selectedUser.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initials(selectedUser.fullName)}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900">{selectedUser.fullName}{selectedUser.id === me.id && <span className="font-normal text-slate-400"> (bạn)</span>}</p>
+                <a href={`mailto:${selectedUser.email}`} className="truncate text-sm text-blue-700 hover:underline">{selectedUser.email}</a>
+              </div>
+            </div>
+            <div className="mt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Dự án chung</p>
+              <ul className="mt-2 space-y-1">
+                {projects.filter(project => project.memberList.some(member => member.id === selectedUser.id)).map(project => (
+                  <li key={project.id}>
+                    <button type="button" onClick={() => { setSelectedUser(null); onNavigate(`projects/${project.id}`); }} className="text-sm text-slate-700 hover:underline">
+                      {project.title} <span className="text-xs text-slate-400">· {project.memberList.find(member => member.id === selectedUser.id)?.roleLabel}</span>
+                    </button>
+                  </li>
+                ))}
+                {!projects.some(project => project.memberList.some(member => member.id === selectedUser.id)) && <li className="text-sm text-slate-500">Chưa cùng tham gia dự án nào.</li>}
+              </ul>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+              {isAdmin && <button type="button" onClick={() => { setSelectedUser(null); onNavigate('users'); }} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Quản trị tài khoản</button>}
+              <button type="button" onClick={() => { setTaskAssigneePreset(selectedUser.id); setSelectedUser(null); onNavigate('tasks'); }} className="min-h-11 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white">Xem công việc được giao</button>
+              <button type="button" onClick={() => setSelectedUser(null)} className="min-h-11 rounded-lg border px-4 text-sm">Đóng</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {openTaskId && <TaskDetailModal taskId={openTaskId} onClose={() => setOpenTaskId(null)} onChanged={refreshAll} />}
     </div>
   );
 }
