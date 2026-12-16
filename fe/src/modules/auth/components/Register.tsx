@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
+import { authApi, errorMessage, storeSession } from '../../../shared/api';
 import { AuthFeedback } from '../../../shared/components/AuthFeedback';
 import { AuthLayout } from '../../../shared/components/AuthLayout';
 import { GoogleAuthButton } from '../../../shared/components/GoogleAuthButton';
 
 interface RegisterProps {
   onNavigateLogin: () => void;
+  /** Gọi khi đăng ký xong và đã có phiên (Supabase không yêu cầu xác thực email). */
+  onRegistered: () => void;
 }
 
-export function Register({ onNavigateLogin }: RegisterProps) {
+export function Register({ onNavigateLogin, onRegistered }: RegisterProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,7 +19,7 @@ export function Register({ onNavigateLogin }: RegisterProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
 
@@ -30,27 +33,35 @@ export function Register({ onNavigateLogin }: RegisterProps) {
       return;
     }
 
+    if (password.length < 8) {
+      setMessage({ type: 'error', text: 'Mật khẩu phải có ít nhất 8 ký tự.' });
+      return;
+    }
+
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const result = await authApi.register(fullName.trim(), email.trim(), password, confirmPassword);
+      if (result.session) {
+        storeSession(result, true);
+        onRegistered();
+        return;
+      }
       setMessage({
         type: 'success',
-        text: 'Đăng ký tài khoản thành công! Vui lòng kiểm tra email để xác thực tài khoản.'
+        text: result.message ?? 'Đăng ký tài khoản thành công! Vui lòng kiểm tra email để xác thực tài khoản.',
       });
-      setTimeout(onNavigateLogin, 1200);
-    }, 700);
+      setTimeout(onNavigateLogin, 2500);
+    } catch (error) {
+      setMessage({ type: 'error', text: errorMessage(error) });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
+  // Google: tài khoản được tạo tự động ở lần đăng nhập đầu tiên
   const handleGoogleAuth = () => {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      setMessage({
-        type: 'success',
-        text: 'Đăng ký tài khoản bằng Google thành công!'
-      });
-      setTimeout(onNavigateLogin, 1200);
-    }, 600);
+    window.location.href = authApi.googleUrl();
   };
 
   return (

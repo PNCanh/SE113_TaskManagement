@@ -1,69 +1,260 @@
-import { useMemo, useState } from 'react';
-import { CreateTask } from '../../projects/components/CreateTask';
-import { TEAM_MEMBERS, type Project, type ProjectTask, type TaskInput } from '../../projects/projects';
-import { paginateTasks, queryTasks } from '../taskQuery';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { errorMessage, projectsApi, tasksApi } from "../../../shared/api";
+import { CreateTask } from "../../projects/components/CreateTask";
+import {
+    formatDate,
+    STATUS_STYLES,
+    TASK_PRIORITIES,
+    TASK_STATUSES,
+    type Project,
+    type ProjectTask,
+    type TaskInput,
+    type UserSummary,
+} from "../../projects/projects";
+import { TaskDetailModal } from "./TaskDetailModal";
 
 interface TaskManagementProps {
-  projects: Project[];
-  projectTasks: Record<string, ProjectTask[]>;
-  onCreateTask: (projectId: string, input: TaskInput) => void;
-  onUpdateTask: (projectId: string, taskId: string, updates: Partial<ProjectTask>) => void;
-  onDeleteTask: (projectId: string, taskId: string) => void;
+    projects: Project[];
+    /** Gọi sau khi có thay đổi để cập nhật dự án + hiện thông báo. */
+    onChanged: (message?: string) => void;
+    /** Lọc sẵn theo người phụ trách (vd. mở từ kết quả tìm kiếm). */
+    initialAssigneeId?: string;
 }
 
-export function TaskManagement({ projects, projectTasks, onCreateTask, onUpdateTask, onDeleteTask }: TaskManagementProps) {
-  const [query, setQuery] = useState('');
-  const [projectFilter, setProjectFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [priorityFilter, setPriorityFilter] = useState('all');
-  const [assignee, setAssignee] = useState('all');
-  const [due, setDue] = useState('all');
-  const [sort, setSort] = useState('due');
-  const [mine, setMine] = useState(false);
-  const [page, setPage] = useState(1);
-  const [createProjectId, setCreateProjectId] = useState('');
-  const [editing, setEditing] = useState<{ projectId: string; task: ProjectTask } | null>(null);
+const PAGE_SIZE = 10;
+const SELECT = "min-h-11 rounded-lg border border-slate-300 px-3 text-sm";
 
-  const rows = useMemo(() => queryTasks(projects, projectTasks, { query, project: projectFilter, status: statusFilter, priority: priorityFilter, assignee, due, mine, sort }), [projects, projectTasks, query, projectFilter, statusFilter, priorityFilter, assignee, due, mine, sort]);
-  const result = paginateTasks(rows, page, 5);
+export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskManagementProps) {
+    const [query, setQuery] = useState("");
+    const [debouncedQuery, setDebouncedQuery] = useState("");
+    const [projectFilter, setProjectFilter] = useState("all");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [priorityFilter, setPriorityFilter] = useState("all");
+    const [assignee, setAssignee] = useState(initialAssigneeId ?? "all");
+    const [due, setDue] = useState("all");
+    const [sort, setSort] = useState("due");
+    const [mine, setMine] = useState(false);
+    const [page, setPage] = useState(1);
+    const [createProjectId, setCreateProjectId] = useState("");
+    const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+    const [rows, setRows] = useState<ProjectTask[]>([]);
+    const [meta, setMeta] = useState({ total: 0, pageCount: 1 });
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [reloadKey, setReloadKey] = useState(0);
 
-  return (
-    <section aria-labelledby="task-management-title" className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 id="task-management-title" className="text-2xl font-semibold tracking-tight text-slate-950">Quản lý công việc</h1><p className="mt-1 text-sm text-slate-500">Tìm kiếm, lọc và cập nhật công việc trong các dự án bạn tham gia.</p></div>
-        <button type="button" disabled={!projects.some(project => !project.archived)} onClick={() => setCreateProjectId(projects.find(project => !project.archived)?.id ?? '')} className="min-h-11 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white">+ Tạo công việc</button>
-      </div>
+    const activeProjects = projects.filter((project) => !project.archived && project.myRole !== "viewer");
 
-      {createProjectId && <div><label htmlFor="create-task-project" className="text-sm font-medium text-slate-800">Dự án chứa công việc</label><select id="create-task-project" value={createProjectId} onChange={event => setCreateProjectId(event.target.value)} className="ml-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm">{projects.filter(project => !project.archived).map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select><div className="mt-3"><CreateTask key={createProjectId} members={projects.find(project => project.id === createProjectId)?.members ?? TEAM_MEMBERS} onCancel={() => setCreateProjectId('')} onCreate={input => { onCreateTask(createProjectId, input); setCreateProjectId(''); }} /></div></div>}
+    // Danh sách người phụ trách = thành viên của các dự án
+    const people = useMemo(() => {
+        const map = new Map<string, UserSummary>();
+        projects.forEach((project) => project.memberList.forEach((member) => map.set(member.id, member)));
+        return [...map.values()].sort((a, b) => a.fullName.localeCompare(b.fullName));
+    }, [projects]);
 
-      <div onChange={() => setPage(1)} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
-        <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Tìm công việc..." aria-label="Tìm công việc" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-600" />
-        <select value={projectFilter} onChange={event => setProjectFilter(event.target.value)} aria-label="Lọc theo dự án" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"><option value="all">Tất cả dự án</option>{projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select>
-        <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Lọc theo trạng thái" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"><option value="all">Tất cả trạng thái</option><option>Cần làm</option><option>Đang làm</option><option>Hoàn thành</option></select>
-        <select value={priorityFilter} onChange={event => setPriorityFilter(event.target.value)} aria-label="Lọc theo ưu tiên" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"><option value="all">Tất cả ưu tiên</option><option>Thấp</option><option>Trung bình</option><option>Cao</option></select>
-        <select value={assignee} onChange={event => setAssignee(event.target.value)} aria-label="Lọc theo người phụ trách" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"><option value="all">Tất cả người phụ trách</option>{TEAM_MEMBERS.map(member => <option key={member}>{member}</option>)}</select>
-        <select value={due} onChange={event => setDue(event.target.value)} aria-label="Lọc theo hạn" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"><option value="all">Tất cả thời hạn</option><option value="overdue">Quá hạn</option><option value="soon">7 ngày tới</option></select>
-        <select value={sort} onChange={event => setSort(event.target.value)} aria-label="Sắp xếp công việc" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"><option value="due">Theo hạn</option><option value="priority">Theo ưu tiên</option><option value="status">Theo trạng thái</option></select>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={mine} onChange={event => setMine(event.target.checked)} />Công việc của tôi</label>
-      </div>
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedQuery(query), 300);
+        return () => clearTimeout(timer);
+    }, [query]);
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {rows.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Không tìm thấy công việc phù hợp.</p> : <div className="divide-y divide-slate-100">{result.items.map(({ project, task }) => <article key={`${project.id}-${task.id}`} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_160px_110px_130px_auto] lg:items-center">
-          <div><p className="text-sm font-semibold text-slate-900">{task.title}</p><p className="mt-1 text-xs text-slate-500">{project.title} · {task.description || 'Chưa có mô tả'}</p>{task.todos?.length ? <div className="mt-2 flex flex-wrap gap-2">{task.todos.map(todo => <label key={todo.id} className="flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600"><input type="checkbox" checked={todo.isDone} onChange={() => onUpdateTask(project.id, task.id, { todos: task.todos?.map(item => item.id === todo.id ? { ...item, isDone: !item.isDone } : item) })} className="accent-blue-600" />{todo.content}</label>)}</div> : null}</div>
-          <p className="text-xs text-slate-600">{task.assignee}</p><span className="text-xs text-slate-600">{task.status}</span><span className="text-xs text-slate-600">{task.priority} · {task.dueDate}</span>
-          <div className="flex gap-2"><button type="button" onClick={() => onUpdateTask(project.id, task.id, { status: task.status === 'Hoàn thành' ? 'Cần làm' : 'Hoàn thành' })} className="min-h-11 rounded-lg border px-3 text-xs font-semibold">{task.status === 'Hoàn thành' ? 'Mở lại' : 'Hoàn thành'}</button><button type="button" onClick={() => setEditing({ projectId: project.id, task: { ...task, assignees: task.assignees ?? [task.assignee] } })} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">Sửa</button><button type="button" onClick={() => onDeleteTask(project.id, task.id)} className="min-h-11 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700">Xóa</button></div>
-        </article>)}</div>}
-      </div>
-      <div className="flex items-center justify-end gap-3 text-sm"><button type="button" disabled={result.page === 1} onClick={() => setPage(result.page - 1)} className="rounded border px-3 py-2 disabled:opacity-40">Trước</button><span>Trang {result.page}/{result.pageCount} · {result.total} công việc</span><button type="button" disabled={result.page === result.pageCount} onClick={() => setPage(result.page + 1)} className="rounded border px-3 py-2 disabled:opacity-40">Tiếp</button></div>
+    useEffect(() => {
+        setLoading(true);
+        tasksApi
+            .list({
+                q: debouncedQuery,
+                projectId: projectFilter,
+                status: statusFilter,
+                priority: priorityFilter,
+                assigneeId: assignee,
+                due: due === "soon" ? "upcoming" : due === "all" ? undefined : due,
+                mine: mine || undefined,
+                sort,
+                page,
+                pageSize: PAGE_SIZE,
+            })
+            .then((result) => {
+                setRows(result.data);
+                setMeta({ total: result.meta.total, pageCount: result.meta.pageCount ?? 1 });
+                setError("");
+            })
+            .catch((err) => setError(errorMessage(err)))
+            .finally(() => setLoading(false));
+    }, [debouncedQuery, projectFilter, statusFilter, priorityFilter, assignee, due, mine, sort, page, reloadKey]);
 
-      {editing && <form onSubmit={event => { event.preventDefault(); if (!editing.task.title.trim() || !editing.task.assignees?.length) return; onUpdateTask(editing.projectId, editing.task.id, { ...editing.task, title: editing.task.title.trim(), assignee: editing.task.assignees.join(', ') }); setEditing(null); }} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5"><h2 className="text-lg font-semibold">Sửa công việc</h2><div className="mt-4 space-y-3">
-        <label className="block text-sm">Tên công việc<input value={editing.task.title} onChange={event => setEditing({ ...editing, task: { ...editing.task, title: event.target.value } })} className="min-h-11 w-full rounded-lg border px-3" required /></label>
-        <label className="block text-sm">Mô tả<textarea value={editing.task.description ?? ''} onChange={event => setEditing({ ...editing, task: { ...editing.task, description: event.target.value } })} className="min-h-24 w-full rounded-lg border p-3" /></label>
-        <label className="block text-sm">Trạng thái<select value={editing.task.status} onChange={event => setEditing({ ...editing, task: { ...editing.task, status: event.target.value as ProjectTask['status'] } })} className="min-h-11 w-full rounded-lg border px-3"><option>Cần làm</option><option>Đang làm</option><option>Hoàn thành</option></select></label>
-        <label className="block text-sm">Ưu tiên<select value={editing.task.priority} onChange={event => setEditing({ ...editing, task: { ...editing.task, priority: event.target.value as ProjectTask['priority'] } })} className="min-h-11 w-full rounded-lg border px-3"><option>Thấp</option><option>Trung bình</option><option>Cao</option></select></label>
-        <label className="block text-sm">Hạn hoàn thành<input type="date" value={/^\d{4}-\d{2}-\d{2}$/.test(editing.task.dueDate) ? editing.task.dueDate : ''} onChange={event => setEditing({ ...editing, task: { ...editing.task, dueDate: event.target.value } })} className="min-h-11 w-full rounded-lg border px-3" /></label>
-        <fieldset><legend className="text-sm">Người được phân công</legend>{(projects.find(project => project.id === editing.projectId)?.members ?? TEAM_MEMBERS).map(member => <label key={member} className="mr-3 inline-flex gap-1 text-sm"><input type="checkbox" checked={(editing.task.assignees ?? [editing.task.assignee]).includes(member)} onChange={event => { const current = editing.task.assignees ?? [editing.task.assignee]; setEditing({ ...editing, task: { ...editing.task, assignees: event.target.checked ? [...current, member] : current.filter(item => item !== member) } }); }} />{member}</label>)}</fieldset>
-        </div><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setEditing(null)} className="min-h-11 rounded-lg border px-4 text-sm">Hủy</button><button type="submit" className="min-h-11 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white">Lưu</button></div></div></form>}
-    </section>
-  );
+    const reload = useCallback(
+        (message?: string) => {
+            setReloadKey((key) => key + 1);
+            onChanged(message);
+        },
+        [onChanged],
+    );
+
+    const run = async (action: () => Promise<unknown>, message: string) => {
+        try {
+            await action();
+            reload(message);
+        } catch (err) {
+            setError(errorMessage(err));
+        }
+    };
+
+    const createTask = async (input: TaskInput) => {
+        await projectsApi.createTask(createProjectId, input);
+        setCreateProjectId("");
+        reload("Đã tạo và phân công công việc.");
+    };
+
+    const setFilter = <T,>(setter: (value: T) => void) => (value: T) => {
+        setter(value);
+        setPage(1);
+    };
+
+    return (
+        <section aria-labelledby="task-management-title" className="space-y-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 id="task-management-title" className="text-2xl font-semibold tracking-tight text-slate-950">
+                        Quản lý công việc
+                    </h1>
+                    <p className="mt-1 text-sm text-slate-500">
+                        Tìm kiếm, lọc và cập nhật công việc trong các dự án bạn tham gia.
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    disabled={!activeProjects.length}
+                    title={activeProjects.length ? undefined : "Bạn cần tham gia một dự án đang hoạt động"}
+                    onClick={() => setCreateProjectId(activeProjects[0]?.id ?? "")}
+                    className="min-h-11 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white disabled:opacity-50">
+                    + Tạo công việc
+                </button>
+            </div>
+
+            {createProjectId && (
+                <div>
+                    <label htmlFor="create-task-project" className="text-sm font-medium text-slate-800">
+                        Dự án chứa công việc
+                    </label>
+                    <select
+                        id="create-task-project"
+                        value={createProjectId}
+                        onChange={(event) => setCreateProjectId(event.target.value)}
+                        className="ml-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+                        {activeProjects.map((project) => (
+                            <option key={project.id} value={project.id}>
+                                {project.title}
+                            </option>
+                        ))}
+                    </select>
+                    <div className="mt-3">
+                        <CreateTask
+                            key={createProjectId}
+                            members={projects.find((project) => project.id === createProjectId)?.memberList ?? []}
+                            onCancel={() => setCreateProjectId("")}
+                            onCreate={createTask}
+                        />
+                    </div>
+                </div>
+            )}
+
+            <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+                <input
+                    value={query}
+                    onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+                    placeholder="Tìm công việc..."
+                    aria-label="Tìm công việc"
+                    className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-600"
+                />
+                <select value={projectFilter} onChange={(event) => setFilter(setProjectFilter)(event.target.value)} aria-label="Lọc theo dự án" className={SELECT}>
+                    <option value="all">Tất cả dự án</option>
+                    {projects.map((project) => (
+                        <option key={project.id} value={project.id}>
+                            {project.title}
+                        </option>
+                    ))}
+                </select>
+                <select value={statusFilter} onChange={(event) => setFilter(setStatusFilter)(event.target.value)} aria-label="Lọc theo trạng thái" className={SELECT}>
+                    <option value="all">Tất cả trạng thái</option>
+                    {TASK_STATUSES.map((status) => <option key={status}>{status}</option>)}
+                </select>
+                <select value={priorityFilter} onChange={(event) => setFilter(setPriorityFilter)(event.target.value)} aria-label="Lọc theo ưu tiên" className={SELECT}>
+                    <option value="all">Tất cả ưu tiên</option>
+                    {TASK_PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}
+                </select>
+                <select value={assignee} onChange={(event) => setFilter(setAssignee)(event.target.value)} aria-label="Lọc theo người phụ trách" className={SELECT}>
+                    <option value="all">Tất cả người phụ trách</option>
+                    {people.map((member) => (
+                        <option key={member.id} value={member.id}>{member.fullName}</option>
+                    ))}
+                </select>
+                <select value={due} onChange={(event) => setFilter(setDue)(event.target.value)} aria-label="Lọc theo hạn" className={SELECT}>
+                    <option value="all">Tất cả thời hạn</option>
+                    <option value="overdue">Quá hạn</option>
+                    <option value="today">Hôm nay</option>
+                    <option value="soon">7 ngày tới</option>
+                </select>
+                <select value={sort} onChange={(event) => setFilter(setSort)(event.target.value)} aria-label="Sắp xếp công việc" className={SELECT}>
+                    <option value="due">Theo hạn</option>
+                    <option value="priority">Theo ưu tiên</option>
+                    <option value="status">Theo trạng thái</option>
+                    <option value="created">Mới tạo</option>
+                </select>
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={mine} onChange={(event) => setFilter(setMine)(event.target.checked)} />
+                    Công việc của tôi
+                </label>
+            </div>
+
+            {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                {loading && !rows.length ? (
+                    <p className="p-10 text-center text-sm text-slate-500">Đang tải...</p>
+                ) : rows.length === 0 ? (
+                    <p className="p-10 text-center text-sm text-slate-500">Không tìm thấy công việc phù hợp.</p>
+                ) : (
+                    <div className={`divide-y divide-slate-100 ${loading ? "opacity-60" : ""}`}>
+                        {rows.map((task) => (
+                            <article key={task.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_160px_110px_150px_auto] lg:items-center">
+                                <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-w-0 text-left">
+                                    <p className="text-sm font-semibold text-slate-900 hover:underline">{task.title}</p>
+                                    <p className="mt-1 truncate text-xs text-slate-500">
+                                        {task.projectTitle} · {task.description || "Chưa có mô tả"}
+                                        {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}
+                                    </p>
+                                </button>
+                                <p className="truncate text-xs text-slate-600">{task.assignee || "Chưa giao"}</p>
+                                <span><span className={`rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span></span>
+                                <span className="text-xs text-slate-600">{task.priority} · {formatDate(task.dueDate)}</span>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => run(() => tasksApi.update(task.id, { status: task.status === "Hoàn thành" ? "Cần làm" : "Hoàn thành" }), "Đã cập nhật công việc.")}
+                                        className="min-h-11 rounded-lg border px-3 text-xs font-semibold">
+                                        {task.status === "Hoàn thành" ? "Mở lại" : "Hoàn thành"}
+                                    </button>
+                                    <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">
+                                        Chi tiết
+                                    </button>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </div>
+            <div className="flex items-center justify-end gap-3 text-sm">
+                <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded border px-3 py-2 disabled:opacity-40">
+                    Trước
+                </button>
+                <span>
+                    Trang {page}/{meta.pageCount} · {meta.total} công việc
+                </span>
+                <button type="button" disabled={page >= meta.pageCount} onClick={() => setPage(page + 1)} className="rounded border px-3 py-2 disabled:opacity-40">
+                    Tiếp
+                </button>
+            </div>
+
+            {openTaskId && <TaskDetailModal taskId={openTaskId} onClose={() => setOpenTaskId(null)} onChanged={reload} />}
+        </section>
+    );
 }
