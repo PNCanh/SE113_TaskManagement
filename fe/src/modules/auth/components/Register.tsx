@@ -3,6 +3,7 @@ import { authApi, errorMessage, storeSession } from '../../../shared/api';
 import { AuthFeedback } from '../../../shared/components/AuthFeedback';
 import { AuthLayout } from '../../../shared/components/AuthLayout';
 import { GoogleAuthButton } from '../../../shared/components/GoogleAuthButton';
+import { Spinner } from '../../../shared/components/LoadingIndicator';
 
 interface RegisterProps {
   onNavigateLogin: () => void;
@@ -16,11 +17,15 @@ export function Register({ onNavigateLogin, onRegistered }: RegisterProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'email' | 'google' | null>(null);
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const isBusy = pendingAction !== null;
+  const isSubmittingEmail = pendingAction === 'email';
+  const isContinuingGoogle = pendingAction === 'google';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBusy) return;
     setMessage(null);
 
     if (!fullName.trim() || !email.trim() || !password.trim()) {
@@ -38,7 +43,7 @@ export function Register({ onNavigateLogin, onRegistered }: RegisterProps) {
       return;
     }
 
-    setIsLoading(true);
+    setPendingAction('email');
     try {
       const result = await authApi.register(fullName.trim(), email.trim(), password, confirmPassword);
       if (result.session) {
@@ -54,13 +59,15 @@ export function Register({ onNavigateLogin, onRegistered }: RegisterProps) {
     } catch (error) {
       setMessage({ type: 'error', text: errorMessage(error) });
     } finally {
-      setIsLoading(false);
+      setPendingAction(null);
     }
   };
 
   // Google: tài khoản được tạo tự động ở lần đăng nhập đầu tiên
   const handleGoogleAuth = () => {
-    setIsLoading(true);
+    if (isBusy) return;
+    setMessage(null);
+    setPendingAction('google');
     window.location.href = authApi.googleUrl();
   };
 
@@ -74,10 +81,16 @@ export function Register({ onNavigateLogin, onRegistered }: RegisterProps) {
         </header>
 
         <AuthFeedback message={message} />
-        <GoogleAuthButton label="Đăng ký với Google" disabled={isLoading} onClick={handleGoogleAuth} />
+        <GoogleAuthButton
+          label="Đăng ký với Google"
+          loadingLabel="Đang chuyển đến Google..."
+          loading={isContinuingGoogle}
+          disabled={isBusy}
+          onClick={handleGoogleAuth}
+        />
 
         {/* Register Form */}
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate aria-busy={isSubmittingEmail} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="reg-fullName" className="text-xs font-semibold text-slate-700">Họ và tên</label>
             <input
@@ -156,12 +169,13 @@ export function Register({ onNavigateLogin, onRegistered }: RegisterProps) {
           <button
             type="submit"
             className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-1 shadow-xs"
-            disabled={isLoading}
+            disabled={isBusy}
+            aria-busy={isSubmittingEmail || undefined}
           >
-            {isLoading ? (
-              <span className="inline-flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Đang xử lý...</span>
+            {isSubmittingEmail ? (
+              <span role="status" className="inline-flex items-center justify-center gap-2">
+                <Spinner className="w-4 h-4" />
+                <span>Đang tạo tài khoản...</span>
               </span>
             ) : (
               'Tạo tài khoản'

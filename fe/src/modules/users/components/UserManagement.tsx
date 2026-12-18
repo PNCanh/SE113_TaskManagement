@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { adminApi, errorMessage, type AdminUser } from "../../../shared/api";
 import { useSession } from "../../../shared/auth/session";
+import { LoadingState, Spinner } from "../../../shared/components/LoadingIndicator";
 
 type Message = { type: "success" | "error"; text: string } | null;
 
@@ -9,6 +10,10 @@ export function UserManagement() {
     const [users, setUsers] = useState<AdminUser[]>([]);
     const [total, setTotal] = useState(0);
     const [query, setQuery] = useState("");
+    const [debouncedQuery, setDebouncedQuery] = useState("");
+    const [reloadKey, setReloadKey] = useState(0);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState("");
     const [showCreate, setShowCreate] = useState(false);
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
@@ -16,44 +21,55 @@ export function UserManagement() {
     const [role, setRole] = useState<"User" | "Admin">("User");
     const [selected, setSelected] = useState<AdminUser | null>(null);
     const [message, setMessage] = useState<Message>(null);
-    const [busy, setBusy] = useState(false);
+    const [pendingKey, setPendingKey] = useState<string | null>(null);
     const isAdmin = session?.user.roleCode === "admin";
+    const busy = pendingKey !== null;
+    const requestKey = `${debouncedQuery}\0${reloadKey}`;
+    const isLoading = isAdmin && (loadedKey !== requestKey || query !== debouncedQuery);
 
-    const load = useCallback(
-        (q: string) =>
-            adminApi
-                .listUsers(q)
-                .then((result) => {
-                    setUsers(result.data);
-                    setTotal(result.meta.total);
-                })
-                .catch((error) => setMessage({ type: "error", text: errorMessage(error) })),
-        [],
-    );
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedQuery(query), 300);
+        return () => clearTimeout(timer);
+    }, [query]);
 
     useEffect(() => {
         if (!isAdmin) return;
-        const timer = setTimeout(() => load(query), 300);
-        return () => clearTimeout(timer);
-    }, [query, isAdmin, load]);
+        let cancelled = false;
+        adminApi
+            .listUsers(debouncedQuery)
+            .then((result) => {
+                if (cancelled) return;
+                setUsers(result.data);
+                setTotal(result.meta.total);
+                setLoadError("");
+                setLoadedKey(requestKey);
+            })
+            .catch((error) => {
+                if (cancelled) return;
+                setLoadError(errorMessage(error));
+                setLoadedKey(requestKey);
+            });
+        return () => { cancelled = true; };
+    }, [debouncedQuery, isAdmin, requestKey]);
 
-    const run = async (action: () => Promise<string | undefined>) => {
-        setBusy(true);
+    const run = async (key: string, action: () => Promise<string | undefined>) => {
+        if (busy) return;
+        setPendingKey(key);
         setMessage(null);
         try {
             const text = await action();
             if (text) setMessage({ type: "success", text });
-            await load(query);
+            setReloadKey((key) => key + 1);
         } catch (error) {
             setMessage({ type: "error", text: errorMessage(error) });
         } finally {
-            setBusy(false);
+            setPendingKey(null);
         }
     };
 
     const createUser = (event: FormEvent) => {
         event.preventDefault();
-        run(async () => {
+        run("create", async () => {
             const result = await adminApi.createUser({ fullName: fullName.trim(), email: email.trim(), role, password: password || undefined });
             setFullName("");
             setEmail("");
@@ -63,8 +79,8 @@ export function UserManagement() {
         });
     };
 
-    const update = (user: AdminUser, body: { role?: string; status?: string }, text: string) =>
-        run(async () => {
+    const update = (key: string, user: AdminUser, body: { role?: string; status?: string }, text: string) =>
+        run(key, async () => {
             const updated = await adminApi.updateUser(user.id, body);
             if (selected?.id === user.id) setSelected(updated);
             return text;
@@ -98,7 +114,7 @@ export function UserManagement() {
                 </p>
             )}
             {showCreate && (
-                <form onSubmit={createUser} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-[1fr_1fr_1fr_120px_auto]">
+                <form onSubmit={createUser} aria-busy={pendingKey === "create"} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-[1fr_1fr_1fr_120px_auto]">
                     <input value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Họ và tên" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm" required />
                     <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm" required />
                     <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mật khẩu (tùy chọn, ≥ 8 ký tự)" minLength={8} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm" />
@@ -107,56 +123,119 @@ export function UserManagement() {
                         <option>Admin</option>
                     </select>
                     <div className="flex gap-2">
-                        <button type="button" onClick={() => setShowCreate(false)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm">Hủy</button>
-                        <button disabled={busy} className="min-h-11 rounded-lg bg-slate-950 px-3 text-sm font-semibold text-white disabled:opacity-60">Tạo</button>
+                        <button type="button" disabled={busy} onClick={() => setShowCreate(false)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm disabled:opacity-50">Hủy</button>
+                        <button type="submit" disabled={busy} aria-busy={pendingKey === "create" || undefined} className="min-h-11 rounded-lg bg-slate-950 px-3 text-sm font-semibold text-white disabled:opacity-60">
+                            {pendingKey === "create" ? (
+                                <span role="status" className="inline-flex items-center gap-1.5">
+                                    <Spinner className="h-3.5 w-3.5" />
+                                    Đang tạo...
+                                </span>
+                            ) : (
+                                "Tạo"
+                            )}
+                        </button>
                     </div>
                 </form>
             )}
             <div className="flex items-center justify-between gap-3">
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên hoặc email..." aria-label="Tìm người dùng" className="min-h-11 w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 text-sm" />
-                <span className="text-xs text-slate-500">{total} tài khoản</span>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div className="divide-y divide-slate-100">
-                    {!users.length && <p className="p-6 text-center text-sm text-slate-500">Không có tài khoản phù hợp.</p>}
-                    {users.map((user) => {
-                        const isSelf = user.id === session?.user.id;
-                        return (
-                            <article key={user.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_110px_100px_auto] md:items-center">
-                                <button type="button" onClick={() => setSelected(user)} className="min-w-0 text-left">
-                                    <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}{isSelf && <span className="font-normal text-slate-400"> (bạn)</span>}</p>
-                                    <p className="truncate text-xs text-slate-500">{user.email}</p>
-                                </button>
-                                <select
-                                    value={user.role}
-                                    disabled={busy || isSelf}
-                                    onChange={(event) => update(user, { role: event.target.value }, "Đã đổi vai trò.")}
-                                    aria-label={`Vai trò của ${user.fullName}`}
-                                    className="min-h-9 rounded-lg border border-slate-300 px-2 text-xs">
-                                    <option>User</option>
-                                    <option>Admin</option>
-                                </select>
-                                <span className={`text-xs font-medium ${user.statusCode === "active" ? "text-emerald-700" : "text-rose-700"}`}>{user.status}</span>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        disabled={busy || isSelf}
-                                        onClick={() => update(user, { status: user.statusCode === "active" ? "banned" : "active" }, user.statusCode === "active" ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản.")}
-                                        className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-40">
-                                        {user.statusCode === "active" ? "Khóa tài khoản" : "Mở khóa"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={busy || isSelf}
-                                        onClick={() => window.confirm(`Xóa tài khoản ${user.email}?`) && run(async () => { await adminApi.deleteUser(user.id); setSelected(null); return "Đã xóa tài khoản."; })}
-                                        className="min-h-11 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 disabled:opacity-40">
-                                        Xóa
-                                    </button>
-                                </div>
-                            </article>
-                        );
-                    })}
+                <div className="flex items-center gap-3">
+                    {isLoading && users.length > 0 && <LoadingState label="Đang tìm..." className="text-xs" />}
+                    <span className="text-xs text-slate-500">{isLoading && !users.length ? "Đang tải..." : `${total} tài khoản`}</span>
                 </div>
+            </div>
+            {loadError && users.length > 0 && (
+                <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                    {loadError}
+                </p>
+            )}
+            <div aria-busy={isLoading} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                {isLoading && !users.length ? (
+                    <div className="p-8 text-center">
+                        <LoadingState label="Đang tải danh sách tài khoản..." />
+                    </div>
+                ) : loadError && !users.length ? (
+                    <div className="p-6 text-center space-y-3">
+                        <p role="alert" className="text-sm text-rose-700">{loadError}</p>
+                        <button
+                            type="button"
+                            onClick={() => { setLoadError(""); setReloadKey((k) => k + 1); }}
+                            className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                            Thử lại
+                        </button>
+                    </div>
+                ) : !users.length ? (
+                    <p className="p-6 text-center text-sm text-slate-500">Không có tài khoản phù hợp.</p>
+                ) : (
+                    <div className={`divide-y divide-slate-100 ${isLoading ? "opacity-60" : ""}`}>
+                        {users.map((user) => {
+                            const isSelf = user.id === session?.user.id;
+                            const isRolePending = pendingKey === `role:${user.id}`;
+                            const isStatusPending = pendingKey === `status:${user.id}`;
+                            const isDeletePending = pendingKey === `delete:${user.id}`;
+                            return (
+                                <article key={user.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_110px_100px_auto] md:items-center">
+                                    <button type="button" onClick={() => setSelected(user)} className="min-w-0 text-left">
+                                        <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}{isSelf && <span className="font-normal text-slate-400"> (bạn)</span>}</p>
+                                        <p className="truncate text-xs text-slate-500">{user.email}</p>
+                                    </button>
+                                    <div className="flex flex-col gap-1">
+                                        <select
+                                            value={user.role}
+                                            disabled={busy || isSelf}
+                                            aria-busy={isRolePending || undefined}
+                                            onChange={(event) => update(`role:${user.id}`, user, { role: event.target.value }, "Đã đổi vai trò.")}
+                                            aria-label={`Vai trò của ${user.fullName}`}
+                                            className="min-h-9 rounded-lg border border-slate-300 px-2 text-xs disabled:opacity-60">
+                                            <option>User</option>
+                                            <option>Admin</option>
+                                        </select>
+                                        {isRolePending && (
+                                            <span role="status" className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                                <Spinner className="h-3 w-3" />
+                                                Đang lưu...
+                                            </span>
+                                        )}
+                                    </div>
+                                    <span className={`text-xs font-medium ${user.statusCode === "active" ? "text-emerald-700" : "text-rose-700"}`}>{user.status}</span>
+                                    <div className="flex gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={busy || isSelf}
+                                            aria-busy={isStatusPending || undefined}
+                                            onClick={() => update(`status:${user.id}`, user, { status: user.statusCode === "active" ? "banned" : "active" }, user.statusCode === "active" ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản.")}
+                                            className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-40">
+                                            {isStatusPending ? (
+                                                <span role="status" className="inline-flex items-center gap-1.5">
+                                                    <Spinner className="h-3 w-3" />
+                                                    {user.statusCode === "active" ? "Đang khóa..." : "Đang mở..."}
+                                                </span>
+                                            ) : (
+                                                user.statusCode === "active" ? "Khóa tài khoản" : "Mở khóa"
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={busy || isSelf}
+                                            aria-busy={isDeletePending || undefined}
+                                            onClick={() => window.confirm(`Xóa tài khoản ${user.email}?`) && run(`delete:${user.id}`, async () => { await adminApi.deleteUser(user.id); setSelected(null); return "Đã xóa tài khoản."; })}
+                                            className="min-h-11 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700 disabled:opacity-40">
+                                            {isDeletePending ? (
+                                                <span role="status" className="inline-flex items-center gap-1.5">
+                                                    <Spinner className="h-3 w-3" />
+                                                    Đang xóa...
+                                                </span>
+                                            ) : (
+                                                "Xóa"
+                                            )}
+                                        </button>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
             {selected && (
                 <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">

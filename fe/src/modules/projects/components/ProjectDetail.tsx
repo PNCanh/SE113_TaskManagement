@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage, projectsApi } from '../../../shared/api';
+import { LoadingState, Spinner } from '../../../shared/components/LoadingIndicator';
 import { TaskDetailModal } from '../../tasks/components/TaskDetailModal';
 import { formatDate, STATUS_STYLES, type ProjectDetailData, type TaskInput } from '../projects';
 import { CreateTask } from './CreateTask';
@@ -17,6 +18,7 @@ interface ProjectDetailProps {
 
 export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onDeleted }: ProjectDetailProps) {
   const [project, setProject] = useState<ProjectDetailData | null>(null);
+  const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
@@ -26,29 +28,68 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [pendingAction, setPendingAction] = useState<null | 'save' | 'archive' | 'delete'>(null);
+  const requestIdRef = useRef(0);
+
+  const isActionBusy = pendingAction !== null;
+  const isCurrentProject = project?.id === projectId;
+  const isLoading = loadedProjectId !== projectId;
 
   const load = useCallback(() => {
-    projectsApi.get(projectId)
-      .then(data => { setProject(data); setLoadError(''); })
-      .catch(err => setLoadError(errorMessage(err)));
+    const reqId = ++requestIdRef.current;
+    return projectsApi.get(projectId)
+      .then(data => {
+        if (requestIdRef.current !== reqId) return;
+        setProject(data);
+        setLoadError('');
+        setLoadedProjectId(projectId);
+      })
+      .catch(err => {
+        if (requestIdRef.current !== reqId) return;
+        setLoadError(errorMessage(err));
+        setLoadedProjectId(projectId);
+      });
   }, [projectId]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+    return () => { requestIdRef.current += 1; };
+  }, [load]);
 
   const changed = (message?: string) => {
     load();
     onChanged(message);
   };
 
-  if (loadError) {
+  if (isLoading && !isCurrentProject) {
     return (
       <div>
         <button type="button" onClick={onBack} className="mb-4 min-h-11 text-sm font-medium text-slate-600 hover:text-slate-950">← Tất cả dự án</button>
-        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{loadError}</p>
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center" aria-busy="true">
+          <LoadingState label="Đang tải dự án..." />
+        </div>
       </div>
     );
   }
-  if (!project) return <p className="text-sm text-slate-500">Đang tải dự án...</p>;
+  if (!isLoading && loadError && !isCurrentProject) {
+    return (
+      <div>
+        <button type="button" onClick={onBack} className="mb-4 min-h-11 text-sm font-medium text-slate-600 hover:text-slate-950">← Tất cả dự án</button>
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 space-y-3">
+          <p role="alert" className="text-sm text-rose-700">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => { setLoadedProjectId(null); setLoadError(''); load(); }}
+            className="min-h-10 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+          >
+            Thử lại
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!project || !isCurrentProject) return null;
 
   const { permissions } = project;
   const tasks = project.tasks;
@@ -59,38 +100,54 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
     setStartDate(project.startDate ?? '');
     setEndDate(project.endDate ?? '');
     setError('');
+    setActionError('');
     setIsEditing(true);
   };
 
   const saveProject = async () => {
+    if (isActionBusy) return;
     if (!title.trim()) return setError('Vui lòng nhập tên dự án.');
     if (startDate && endDate && endDate < startDate) return setError('Ngày kết thúc phải sau ngày bắt đầu.');
+    setPendingAction('save');
+    setError('');
     try {
       await projectsApi.update(project.id, { title, description, startDate: startDate || null, endDate: endDate || null });
       setIsEditing(false);
       changed('Đã cập nhật dự án.');
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setPendingAction(null);
     }
   };
 
   const toggleArchive = async () => {
+    if (isActionBusy) return;
     if (!window.confirm(project.archived ? 'Khôi phục dự án này?' : 'Lưu trữ dự án này?')) return;
+    setPendingAction('archive');
+    setActionError('');
     try {
       await projectsApi.update(project.id, { archived: !project.archived });
       changed(project.archived ? 'Đã khôi phục dự án.' : 'Đã lưu trữ dự án.');
     } catch (err) {
-      onChanged(errorMessage(err));
+      setActionError(errorMessage(err));
+    } finally {
+      setPendingAction(null);
     }
   };
 
   const deleteProject = async () => {
+    if (isActionBusy) return;
     if (!window.confirm('Bạn có chắc muốn xóa dự án này? Toàn bộ công việc sẽ bị xóa.')) return;
+    setPendingAction('delete');
+    setActionError('');
     try {
       await projectsApi.remove(project.id);
       onDeleted();
     } catch (err) {
-      onChanged(errorMessage(err));
+      setActionError(errorMessage(err));
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -110,9 +167,21 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
         >
           ← Tất cả dự án
         </button>
+        {loadError && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span role="alert">{loadError}</span>
+            <button
+              type="button"
+              onClick={() => { setLoadError(''); load(); }}
+              className="min-h-9 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+            >
+              Thử lại
+            </button>
+          </div>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           {isEditing ? (
-            <form className="w-full max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-4" onSubmit={event => { event.preventDefault(); saveProject(); }}>
+            <form aria-busy={pendingAction === 'save'} className="w-full max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-4" onSubmit={event => { event.preventDefault(); saveProject(); }}>
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               <div><label htmlFor="edit-project-title" className="text-xs font-semibold text-slate-700">Tên dự án</label><input id="edit-project-title" value={title} onChange={event => setTitle(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" required /></div>
               <div><label htmlFor="edit-project-description" className="text-xs font-semibold text-slate-700">Mô tả</label><textarea id="edit-project-description" value={description} onChange={event => setDescription(event.target.value)} className="mt-1 min-h-24 w-full rounded-lg border border-slate-300 p-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></div>
@@ -120,7 +189,19 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
                 <label className="block text-sm">Ngày bắt đầu <input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className="rounded border p-2" /></label>
                 <label className="block text-sm">Ngày kết thúc <input type="date" min={startDate} value={endDate} onChange={event => setEndDate(event.target.value)} className="rounded border p-2" /></label>
               </div>
-              <div className="flex justify-end gap-2"><button type="button" onClick={() => setIsEditing(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700">Hủy</button><button type="submit" className="min-h-11 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white">Lưu thay đổi</button></div>
+              <div className="flex justify-end gap-2">
+                <button type="button" disabled={isActionBusy} onClick={() => setIsEditing(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50">Hủy</button>
+                <button type="submit" disabled={isActionBusy} aria-busy={pendingAction === 'save' || undefined} className="min-h-11 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white disabled:opacity-60">
+                  {pendingAction === 'save' ? (
+                    <span role="status" className="inline-flex items-center gap-1.5">
+                      <Spinner className="h-4 w-4" />
+                      Đang lưu...
+                    </span>
+                  ) : (
+                    'Lưu thay đổi'
+                  )}
+                </button>
+              </div>
             </form>
           ) : <div>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{project.title}</h1>
@@ -130,12 +211,51 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
           </div>}
           {!isEditing && (
             <div className="flex flex-wrap items-center gap-2">
-              {permissions.canManage && <button type="button" onClick={startEdit} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold">Sửa dự án</button>}
-              {permissions.canManage && <button type="button" onClick={toggleArchive} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold">{project.archived ? 'Khôi phục' : 'Lưu trữ'}</button>}
-              {permissions.canDelete && <button type="button" onClick={deleteProject} className="min-h-11 rounded-lg border border-rose-200 px-4 text-sm font-semibold text-rose-700">Xóa dự án</button>}
+              {permissions.canManage && (
+                <button type="button" disabled={isActionBusy} onClick={startEdit} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50">
+                  Sửa dự án
+                </button>
+              )}
+              {permissions.canManage && (
+                <button
+                  type="button"
+                  disabled={isActionBusy}
+                  aria-busy={pendingAction === 'archive' || undefined}
+                  onClick={toggleArchive}
+                  className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50"
+                >
+                  {pendingAction === 'archive' ? (
+                    <span role="status" className="inline-flex items-center gap-1.5">
+                      <Spinner className="h-3.5 w-3.5" />
+                      {project.archived ? 'Đang khôi phục...' : 'Đang lưu trữ...'}
+                    </span>
+                  ) : (
+                    project.archived ? 'Khôi phục' : 'Lưu trữ'
+                  )}
+                </button>
+              )}
+              {permissions.canDelete && (
+                <button
+                  type="button"
+                  disabled={isActionBusy}
+                  aria-busy={pendingAction === 'delete' || undefined}
+                  onClick={deleteProject}
+                  className="min-h-11 rounded-lg border border-rose-200 px-4 text-sm font-semibold text-rose-700 disabled:opacity-50"
+                >
+                  {pendingAction === 'delete' ? (
+                    <span role="status" className="inline-flex items-center gap-1.5">
+                      <Spinner className="h-3.5 w-3.5" />
+                      Đang xóa...
+                    </span>
+                  ) : (
+                    'Xóa dự án'
+                  )}
+                </button>
+              )}
             </div>
           )}
         </div>
+        {actionError && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{actionError}</p>}
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">

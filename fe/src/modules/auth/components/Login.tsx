@@ -3,6 +3,7 @@ import { authApi, errorMessage, storeSession } from '../../../shared/api';
 import { AuthFeedback } from '../../../shared/components/AuthFeedback';
 import { AuthLayout } from '../../../shared/components/AuthLayout';
 import { GoogleAuthButton } from '../../../shared/components/GoogleAuthButton';
+import { Spinner } from '../../../shared/components/LoadingIndicator';
 
 interface LoginProps {
   initialError?: string | null;
@@ -16,13 +17,17 @@ export function Login({ initialError, onNavigateRegister, onNavigateForgotPasswo
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [isLoading, setIsLoading] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'email' | 'google' | null>(null);
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(
     initialError ? { type: 'error', text: initialError } : null,
   );
+  const isBusy = pendingAction !== null;
+  const isSubmittingEmail = pendingAction === 'email';
+  const isContinuingGoogle = pendingAction === 'google';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBusy) return;
     setMessage(null);
 
     if (!email.trim() || !password.trim()) {
@@ -30,19 +35,21 @@ export function Login({ initialError, onNavigateRegister, onNavigateForgotPasswo
       return;
     }
 
-    setIsLoading(true);
+    setPendingAction('email');
     try {
       storeSession(await authApi.login(email.trim(), password), rememberMe);
       onLoginSuccess();
     } catch (error) {
       setMessage({ type: 'error', text: errorMessage(error) });
     } finally {
-      setIsLoading(false);
+      setPendingAction(null);
     }
   };
 
   const handleGoogleAuth = () => {
-    setIsLoading(true);
+    if (isBusy) return;
+    setMessage(null);
+    setPendingAction('google');
     // Quay lại đúng trang đang mở (vd. #projects/...) sau khi đăng nhập, mặc định #home
     const hash = window.location.hash.slice(1);
     const returnTo = !hash || ['login', 'register', 'forgot-password'].includes(hash) ? 'home' : hash;
@@ -59,10 +66,16 @@ export function Login({ initialError, onNavigateRegister, onNavigateForgotPasswo
         </header>
 
         <AuthFeedback message={message} />
-        <GoogleAuthButton label="Tiếp tục với Google" disabled={isLoading} onClick={handleGoogleAuth} />
+        <GoogleAuthButton
+          label="Tiếp tục với Google"
+          loadingLabel="Đang chuyển đến Google..."
+          loading={isContinuingGoogle}
+          disabled={isBusy}
+          onClick={handleGoogleAuth}
+        />
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate aria-busy={isSubmittingEmail} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="login-email" className="text-xs font-semibold text-slate-700">Email</label>
             <input
@@ -127,12 +140,13 @@ export function Login({ initialError, onNavigateRegister, onNavigateForgotPasswo
           <button
             type="submit"
             className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-1 shadow-xs"
-            disabled={isLoading}
+            disabled={isBusy}
+            aria-busy={isSubmittingEmail || undefined}
           >
-            {isLoading ? (
-              <span className="inline-flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Đang xử lý...</span>
+            {isSubmittingEmail ? (
+              <span role="status" className="inline-flex items-center justify-center gap-2">
+                <Spinner className="w-4 h-4" />
+                <span>Đang đăng nhập...</span>
               </span>
             ) : (
               'Đăng nhập'

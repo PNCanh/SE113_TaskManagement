@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, projectsApi, tasksApi } from "../../../shared/api";
+import { LoadingState, Spinner } from "../../../shared/components/LoadingIndicator";
 import { CreateTask } from "../../projects/components/CreateTask";
 import {
     formatDate,
@@ -39,9 +40,14 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
     const [openTaskId, setOpenTaskId] = useState<string | null>(null);
     const [rows, setRows] = useState<ProjectTask[]>([]);
     const [meta, setMeta] = useState({ total: 0, pageCount: 1 });
-    const [loading, setLoading] = useState(true);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [reloadKey, setReloadKey] = useState(0);
+    const [updatingTaskIds, setUpdatingTaskIds] = useState<string[]>([]);
+    const requestIdRef = useRef(0);
+
+    const requestKey = JSON.stringify([debouncedQuery, projectFilter, statusFilter, priorityFilter, assignee, due, mine, sort, page, reloadKey]);
+    const isLoading = loadedKey !== requestKey || query !== debouncedQuery;
 
     const activeProjects = projects.filter((project) => !project.archived && project.myRole !== "viewer");
 
@@ -58,7 +64,8 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
     }, [query]);
 
     useEffect(() => {
-        setLoading(true);
+        let cancelled = false;
+        const reqId = ++requestIdRef.current;
         tasksApi
             .list({
                 q: debouncedQuery,
@@ -73,13 +80,22 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
                 pageSize: PAGE_SIZE,
             })
             .then((result) => {
+                if (cancelled || requestIdRef.current !== reqId) return;
                 setRows(result.data);
                 setMeta({ total: result.meta.total, pageCount: result.meta.pageCount ?? 1 });
                 setError("");
+                setLoadedKey(requestKey);
             })
-            .catch((err) => setError(errorMessage(err)))
-            .finally(() => setLoading(false));
-    }, [debouncedQuery, projectFilter, statusFilter, priorityFilter, assignee, due, mine, sort, page, reloadKey]);
+            .catch((err) => {
+                if (cancelled || requestIdRef.current !== reqId) return;
+                setError(errorMessage(err));
+                setLoadedKey(requestKey);
+            });
+        return () => {
+            cancelled = true;
+            requestIdRef.current += 1;
+        };
+    }, [requestKey, debouncedQuery, projectFilter, statusFilter, priorityFilter, assignee, due, mine, sort, page, reloadKey]);
 
     const reload = useCallback(
         (message?: string) => {
@@ -89,12 +105,17 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
         [onChanged],
     );
 
-    const run = async (action: () => Promise<unknown>, message: string) => {
+    const toggleTaskStatus = async (task: ProjectTask) => {
+        if (updatingTaskIds.includes(task.id)) return;
+        setUpdatingTaskIds((current) => [...current, task.id]);
+        setError("");
         try {
-            await action();
-            reload(message);
+            await tasksApi.update(task.id, { status: task.status === "Hoàn thành" ? "Cần làm" : "Hoàn thành" });
+            reload("Đã cập nhật công việc.");
         } catch (err) {
             setError(errorMessage(err));
+        } finally {
+            setUpdatingTaskIds((current) => current.filter((id) => id !== task.id));
         }
     };
 
@@ -207,49 +228,80 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
 
             {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                {loading && !rows.length ? (
-                    <p className="p-10 text-center text-sm text-slate-500">Đang tải...</p>
+            <div aria-busy={isLoading} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                {isLoading && !rows.length ? (
+                    <div className="p-10 text-center">
+                        <LoadingState label="Đang tải công việc..." />
+                    </div>
+                ) : error && !rows.length ? (
+                    <div className="p-10 text-center space-y-3">
+                        <p className="text-sm text-rose-700">Không thể tải danh sách công việc.</p>
+                        <button
+                            type="button"
+                            onClick={() => setReloadKey((k) => k + 1)}
+                            className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                            Thử lại
+                        </button>
+                    </div>
                 ) : rows.length === 0 ? (
                     <p className="p-10 text-center text-sm text-slate-500">Không tìm thấy công việc phù hợp.</p>
                 ) : (
-                    <div className={`divide-y divide-slate-100 ${loading ? "opacity-60" : ""}`}>
-                        {rows.map((task) => (
-                            <article key={task.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_160px_110px_150px_auto] lg:items-center">
-                                <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-w-0 text-left">
-                                    <p className="text-sm font-semibold text-slate-900 hover:underline">{task.title}</p>
-                                    <p className="mt-1 truncate text-xs text-slate-500">
-                                        {task.projectTitle} · {task.description || "Chưa có mô tả"}
-                                        {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}
-                                    </p>
-                                </button>
-                                <p className="truncate text-xs text-slate-600">{task.assignee || "Chưa giao"}</p>
-                                <span><span className={`rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span></span>
-                                <span className="text-xs text-slate-600">{task.priority} · {formatDate(task.dueDate)}</span>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => run(() => tasksApi.update(task.id, { status: task.status === "Hoàn thành" ? "Cần làm" : "Hoàn thành" }), "Đã cập nhật công việc.")}
-                                        className="min-h-11 rounded-lg border px-3 text-xs font-semibold">
-                                        {task.status === "Hoàn thành" ? "Mở lại" : "Hoàn thành"}
-                                    </button>
-                                    <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">
-                                        Chi tiết
-                                    </button>
-                                </div>
-                            </article>
-                        ))}
-                    </div>
+                    <>
+                        {isLoading && (
+                            <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-2">
+                                <LoadingState label="Đang cập nhật danh sách công việc..." className="text-xs" />
+                            </div>
+                        )}
+                        <div className={`divide-y divide-slate-100 ${isLoading ? "opacity-60" : ""}`}>
+                            {rows.map((task) => {
+                                const isUpdating = updatingTaskIds.includes(task.id);
+                                return (
+                                    <article key={task.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_160px_110px_150px_auto] lg:items-center">
+                                        <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-w-0 text-left">
+                                            <p className="text-sm font-semibold text-slate-900 hover:underline">{task.title}</p>
+                                            <p className="mt-1 truncate text-xs text-slate-500">
+                                                {task.projectTitle} · {task.description || "Chưa có mô tả"}
+                                                {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}
+                                            </p>
+                                        </button>
+                                        <p className="truncate text-xs text-slate-600">{task.assignee || "Chưa giao"}</p>
+                                        <span><span className={`rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span></span>
+                                        <span className="text-xs text-slate-600">{task.priority} · {formatDate(task.dueDate)}</span>
+                                        <div className="flex gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={isUpdating || isLoading}
+                                                aria-busy={isUpdating || undefined}
+                                                onClick={() => toggleTaskStatus(task)}
+                                                className="min-h-11 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50">
+                                                {isUpdating ? (
+                                                    <span role="status" className="inline-flex items-center gap-1.5">
+                                                        <Spinner className="h-3.5 w-3.5" />
+                                                        Đang cập nhật...
+                                                    </span>
+                                                ) : (
+                                                    task.status === "Hoàn thành" ? "Mở lại" : "Hoàn thành"
+                                                )}
+                                            </button>
+                                            <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">
+                                                Chi tiết
+                                            </button>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    </>
                 )}
             </div>
             <div className="flex items-center justify-end gap-3 text-sm">
-                <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded border px-3 py-2 disabled:opacity-40">
+                <button type="button" disabled={page <= 1 || isLoading} onClick={() => setPage(page - 1)} className="rounded border px-3 py-2 disabled:opacity-40">
                     Trước
                 </button>
                 <span>
                     Trang {page}/{meta.pageCount} · {meta.total} công việc
                 </span>
-                <button type="button" disabled={page >= meta.pageCount} onClick={() => setPage(page + 1)} className="rounded border px-3 py-2 disabled:opacity-40">
+                <button type="button" disabled={page >= meta.pageCount || isLoading} onClick={() => setPage(page + 1)} className="rounded border px-3 py-2 disabled:opacity-40">
                     Tiếp
                 </button>
             </div>

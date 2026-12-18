@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { authApi, errorMessage } from '../../../shared/api';
 import { AuthLayout } from '../../../shared/components/AuthLayout';
+import { Spinner } from '../../../shared/components/LoadingIndicator';
 import { validateEmail, validateNewPassword } from '../passwordReset';
 
 interface ResetPasswordProps {
@@ -23,6 +24,7 @@ export function ResetPassword({ recoveryCode, onNavigateLogin }: ResetPasswordPr
 
   const requestLink = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading) return;
     const validationError = validateEmail(email);
     if (validationError) return setError(validationError);
     setError('');
@@ -39,6 +41,7 @@ export function ResetPassword({ recoveryCode, onNavigateLogin }: ResetPasswordPr
 
   const resetPassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading) return;
     const validationError = validateNewPassword(password, confirmPassword);
     if (validationError) return setError(validationError);
     setError('');
@@ -85,7 +88,7 @@ export function ResetPassword({ recoveryCode, onNavigateLogin }: ResetPasswordPr
       {error && <p role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {recoveryCode ? (
-        <form onSubmit={resetPassword} noValidate className="flex flex-col gap-4">
+        <form onSubmit={resetPassword} noValidate aria-busy={isLoading} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="reset-password" className="text-xs font-semibold text-slate-700">Mật khẩu mới</label>
             <input id="reset-password" type={showPassword ? 'text' : 'password'} value={password} onChange={event => setPassword(event.target.value)} className={FIELD_CLASS} placeholder="Ít nhất 8 ký tự" autoComplete="new-password" required />
@@ -98,15 +101,33 @@ export function ResetPassword({ recoveryCode, onNavigateLogin }: ResetPasswordPr
             <input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} className="h-4 w-4 cursor-pointer accent-blue-600" />
             Hiện mật khẩu
           </label>
-          <button type="submit" disabled={isLoading} className={BUTTON_CLASS}>{isLoading ? 'Đang xử lý...' : 'Đổi mật khẩu'}</button>
+          <button type="submit" disabled={isLoading} aria-busy={isLoading || undefined} className={BUTTON_CLASS}>
+            {isLoading ? (
+              <span role="status" className="inline-flex items-center justify-center gap-2">
+                <Spinner className="h-4 w-4" />
+                <span>Đang xử lý...</span>
+              </span>
+            ) : (
+              'Đổi mật khẩu'
+            )}
+          </button>
         </form>
       ) : (
-        <form onSubmit={requestLink} noValidate className="flex flex-col gap-4">
+        <form onSubmit={requestLink} noValidate aria-busy={isLoading} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="reset-email" className="text-xs font-semibold text-slate-700">Email</label>
             <input id="reset-email" type="email" value={email} onChange={event => setEmail(event.target.value)} className={FIELD_CLASS} placeholder="name@example.com" autoComplete="email" required />
           </div>
-          <button type="submit" disabled={isLoading} className={BUTTON_CLASS}>{isLoading ? 'Đang gửi...' : 'Gửi liên kết đặt lại'}</button>
+          <button type="submit" disabled={isLoading} aria-busy={isLoading || undefined} className={BUTTON_CLASS}>
+            {isLoading ? (
+              <span role="status" className="inline-flex items-center justify-center gap-2">
+                <Spinner className="h-4 w-4" />
+                <span>Đang gửi...</span>
+              </span>
+            ) : (
+              'Gửi liên kết đặt lại'
+            )}
+          </button>
         </form>
       )}
     </AuthLayout>
