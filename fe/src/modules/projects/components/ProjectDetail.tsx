@@ -4,6 +4,7 @@ import { LoadingState, Spinner } from '../../../shared/components/LoadingIndicat
 import { TaskDetailModal } from '../../tasks/components/TaskDetailModal';
 import { formatDate, STATUS_STYLES, type ProjectDetailData, type TaskInput } from '../projects';
 import { CreateTask } from './CreateTask';
+import { FeatureFlagBadge } from './FeatureFlagSelect';
 import { FeatureFlags } from './FeatureFlags';
 import { ProjectMembers } from './ProjectMembers';
 
@@ -22,6 +23,7 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
   const [loadError, setLoadError] = useState('');
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [flagsVersion, setFlagsVersion] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -283,7 +285,9 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
         </div>
         {showCreateTask && (
           <CreateTask
+            projectId={project.id}
             members={project.memberList}
+            flagsVersion={flagsVersion}
             onCancel={() => setShowCreateTask(false)}
             onCreate={createTask}
           />
@@ -303,6 +307,7 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
               <button type="button" key={task.id} onClick={() => setOpenTaskId(task.id)} className="grid w-full gap-2 px-4 py-4 text-left hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_120px_110px_150px_90px] md:items-center md:gap-4">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-slate-900">{task.title}</p>
+                  {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-1" />}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{task.todos.length ? `Checklist ${task.todos.filter(todo => todo.isDone).length}/${task.todos.length}` : task.description || 'Chưa có mô tả'}</p>
                 </div>
                 <div><span className={`inline-flex rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span></div>
@@ -320,10 +325,15 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
         <ProjectMembers projectId={project.id} members={project.memberList} currentUserId={currentUserId} canManage={permissions.canManage} onChanged={message => {
           if (message === 'Bạn đã rời dự án.') { onChanged(message); onBack(); } else changed(message);
         }} />
-        <FeatureFlags projectId={project.id} canManage={permissions.canManage} canEdit={permissions.canEdit} />
+        <FeatureFlags
+          projectId={project.id}
+          canManage={permissions.canManage}
+          canEdit={permissions.canEdit}
+          onChanged={() => { setFlagsVersion(version => version + 1); load(); }}
+        />
       </div>
 
-      {openTaskId && <TaskDetailModal taskId={openTaskId} onClose={() => setOpenTaskId(null)} onChanged={changed} />}
+      {openTaskId && <TaskDetailModal taskId={openTaskId} flagsVersion={flagsVersion} onClose={() => setOpenTaskId(null)} onChanged={changed} />}
     </>
   );
 }

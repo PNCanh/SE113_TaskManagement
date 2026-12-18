@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage, projectsApi, tasksApi } from '../../../shared/api';
 import { LoadingState, Spinner } from '../../../shared/components/LoadingIndicator';
+import { FeatureFlagBadge, FeatureFlagSelect } from '../../projects/components/FeatureFlagSelect';
 import { formatDate, STATUS_STYLES, TASK_PRIORITIES, TASK_STATUSES, type ProjectMember, type ProjectTask, type TaskPriority, type TaskStatus } from '../../projects/projects';
 
 interface TaskDetailModalProps {
@@ -8,11 +9,13 @@ interface TaskDetailModalProps {
   onClose: () => void;
   /** Gọi sau mỗi thay đổi để màn hình cha tải lại dữ liệu. */
   onChanged: (message?: string) => void;
+  /** Tăng khi danh sách feature flag thay đổi để tải lại ô chọn flag. */
+  flagsVersion?: number;
 }
 
 const FIELD = 'mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
 
-export function TaskDetailModal({ taskId, onClose, onChanged }: TaskDetailModalProps) {
+export function TaskDetailModal({ taskId, onClose, onChanged, flagsVersion = 0 }: TaskDetailModalProps) {
   const [task, setTask] = useState<ProjectTask | null>(null);
   const [loadedTaskId, setLoadedTaskId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -26,7 +29,7 @@ export function TaskDetailModal({ taskId, onClose, onChanged }: TaskDetailModalP
   const [editing, setEditing] = useState(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [newTodo, setNewTodo] = useState('');
-  const [form, setForm] = useState({ title: '', description: '', status: 'Cần làm' as TaskStatus, priority: 'Trung bình' as TaskPriority, dueDate: '', assigneeIds: [] as string[] });
+  const [form, setForm] = useState({ title: '', description: '', status: 'Cần làm' as TaskStatus, priority: 'Trung bình' as TaskPriority, dueDate: '', assigneeIds: [] as string[], featureFlagId: '' });
   const requestIdRef = useRef(0);
 
   const loadTask = useCallback((targetTaskId: string) => {
@@ -90,14 +93,14 @@ export function TaskDetailModal({ taskId, onClose, onChanged }: TaskDetailModalP
 
   const startEdit = () => {
     if (!currentTask) return;
-    setForm({ title: currentTask.title, description: currentTask.description, status: currentTask.status, priority: currentTask.priority, dueDate: currentTask.dueDate, assigneeIds: currentTask.assigneeIds });
+    setForm({ title: currentTask.title, description: currentTask.description, status: currentTask.status, priority: currentTask.priority, dueDate: currentTask.dueDate, assigneeIds: currentTask.assigneeIds, featureFlagId: currentTask.featureFlagId ?? '' });
     setEditing(true);
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!form.title.trim()) return setError('Vui lòng nhập tên công việc.');
-    const ok = await run('save', () => tasksApi.update(taskId, { ...form, dueDate: form.dueDate || null }), 'Đã cập nhật công việc.');
+    const ok = await run('save', () => tasksApi.update(taskId, { ...form, dueDate: form.dueDate || null, featureFlagId: form.featureFlagId || null }), 'Đã cập nhật công việc.');
     if (ok) setEditing(false);
   };
 
@@ -168,6 +171,7 @@ export function TaskDetailModal({ taskId, onClose, onChanged }: TaskDetailModalP
               <p><span className="text-slate-500">Hạn: </span>{formatDate(currentTask.dueDate)}</p>
               <p><span className="text-slate-500">Người tạo: </span>{currentTask.createdBy ?? '—'}</p>
               <p className="sm:col-span-2"><span className="text-slate-500">Phụ trách: </span>{currentTask.assignee || 'Chưa giao'}</p>
+              <p className="sm:col-span-2"><span className="text-slate-500">Feature flag: </span>{currentTask.featureFlag ? <FeatureFlagBadge flag={currentTask.featureFlag} /> : 'Không gắn'}</p>
               {currentTask.completedAt && <p className="sm:col-span-2"><span className="text-slate-500">Hoàn thành lúc: </span>{new Date(currentTask.completedAt).toLocaleString('vi-VN')}</p>}
             </div>
             <p className="mt-4 whitespace-pre-wrap text-sm text-slate-700">{currentTask.description || 'Chưa có mô tả.'}</p>
@@ -293,6 +297,18 @@ export function TaskDetailModal({ taskId, onClose, onChanged }: TaskDetailModalP
               <label className="block text-sm">Trạng thái<select value={form.status} onChange={event => setForm({ ...form, status: event.target.value as TaskStatus })} className={FIELD}>{TASK_STATUSES.map(status => <option key={status}>{status}</option>)}</select></label>
               <label className="block text-sm">Ưu tiên<select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value as TaskPriority })} className={FIELD}>{TASK_PRIORITIES.map(priority => <option key={priority}>{priority}</option>)}</select></label>
               <label className="block text-sm">Hạn hoàn thành<input type="date" value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} className={FIELD} /></label>
+            </div>
+            <div className="text-sm">
+              <label htmlFor="edit-task-feature-flag">Feature flag</label>
+              <FeatureFlagSelect
+                id="edit-task-feature-flag"
+                projectId={currentTask.projectId}
+                value={form.featureFlagId}
+                onChange={featureFlagId => setForm({ ...form, featureFlagId })}
+                currentFlag={currentTask.featureFlag}
+                reloadKey={flagsVersion}
+                className={FIELD}
+              />
             </div>
             <fieldset>
               <legend className="text-sm">Người được phân công</legend>

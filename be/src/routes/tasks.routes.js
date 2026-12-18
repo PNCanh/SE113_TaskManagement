@@ -3,7 +3,7 @@ const { badRequest, forbidden, notFound, unwrap } = require("../utils/http");
 const { isUuid, mapEnum, optionalBoolean, parsePaging, requireString, searchTerm } = require("../utils/validate");
 const { INPUT, toTask, toTodo } = require("../utils/mappers");
 const { TASK_SELECT, assertCan, getProjectAccess, myProjectIds, resolveProjectMembers } = require("../services/projectAccess");
-const { getTask, readTaskInput, setAssignees } = require("../services/taskService");
+const { getTask, readTaskInput, resolveFeatureFlag, setAssignees } = require("../services/taskService");
 
 const router = express.Router();
 
@@ -89,13 +89,15 @@ router.get("/:taskId", async (req, res) => {
     res.json({ data: { ...toTask(task), permissions: { canEdit: access.canEdit, canDelete: access.canManage || (access.canEdit && task.created_by === req.auth.user.id) } } });
 });
 
-// PATCH /api/tasks/:taskId { title?, description?, status?, priority?, dueDate?, assigneeIds? }
+// PATCH /api/tasks/:taskId { title?, description?, status?, priority?, dueDate?, assigneeIds?, featureFlagId? }
 router.patch("/:taskId", async (req, res) => {
     const { task, access } = await loadTaskAccess(req, req.params.taskId);
     assertCan(access, "canEdit", "Bạn chỉ có quyền xem trong dự án này.");
     const body = req.body ?? {};
     const input = readTaskInput(body, { partial: true });
     const assigneeIds = await resolveProjectMembers(req, task.project_id, body.assigneeIds ?? body.assignees);
+    const featureFlagId = await resolveFeatureFlag(req, task.project_id, body.featureFlagId, task.feature_flag_id);
+    if (featureFlagId !== undefined) input.feature_flag_id = featureFlagId;
     if (!Object.keys(input).length && assigneeIds === undefined) throw badRequest("Không có thông tin nào để cập nhật.");
 
     if (Object.keys(input).length) {

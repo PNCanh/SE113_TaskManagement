@@ -1,16 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { Spinner } from '../../../shared/components/LoadingIndicator';
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskInput, type TaskPriority, type TaskStatus, type UserSummary } from '../projects';
+import { FeatureFlagSelect } from './FeatureFlagSelect';
 
 interface CreateTaskProps {
+  projectId: string;
   members: UserSummary[];
+  /** Tăng khi danh sách feature flag thay đổi để tải lại ô chọn flag. */
+  flagsVersion?: number;
   onCancel: () => void;
   onCreate: (input: TaskInput) => Promise<void>;
 }
 
 const FIELD_CLASS = 'mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100';
 
-export function CreateTask({ onCancel, onCreate, members }: CreateTaskProps) {
+export function CreateTask({ projectId, onCancel, onCreate, members, flagsVersion = 0 }: CreateTaskProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<TaskStatus>('Cần làm');
@@ -18,6 +22,7 @@ export function CreateTask({ onCancel, onCreate, members }: CreateTaskProps) {
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState('');
   const [todos, setTodos] = useState('');
+  const [featureFlagId, setFeatureFlagId] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -36,6 +41,7 @@ export function CreateTask({ onCancel, onCreate, members }: CreateTaskProps) {
         assigneeIds,
         dueDate: dueDate || null,
         todos: todos.split('\n').map(todo => todo.trim()).filter(Boolean),
+        featureFlagId: featureFlagId || null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tạo công việc.');
@@ -77,6 +83,17 @@ export function CreateTask({ onCancel, onCreate, members }: CreateTaskProps) {
         <div>
           <label htmlFor="task-due-date" className="text-sm font-medium text-slate-800">Hạn hoàn thành</label>
           <input id="task-due-date" type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} className={FIELD_CLASS} />
+        </div>
+        <div>
+          <label htmlFor="task-feature-flag" className="text-sm font-medium text-slate-800">Feature flag</label>
+          <FeatureFlagSelect
+            id="task-feature-flag"
+            projectId={projectId}
+            value={featureFlagId}
+            onChange={setFeatureFlagId}
+            reloadKey={flagsVersion}
+            className={FIELD_CLASS}
+          />
         </div>
         <fieldset>
           <legend className="text-sm font-medium text-slate-800">Người được phân công</legend>

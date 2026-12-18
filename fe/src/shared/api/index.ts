@@ -113,7 +113,7 @@ export const tasksApi = {
 
 export const flagsApi = {
   list: (projectId: string) => request<FeatureFlag[]>(`/api/projects/${projectId}/feature-flags`),
-  create: (projectId: string, body: { key: string; name?: string; description?: string; enabled?: boolean }) =>
+  create: (projectId: string, body: { name: string; description?: string; enabled?: boolean }) =>
     request<FeatureFlag>(`/api/projects/${projectId}/feature-flags`, json('POST', body)),
   update: (projectId: string, id: string, body: Partial<Pick<FeatureFlag, 'enabled' | 'name' | 'description'>>) =>
     request<FeatureFlag>(`/api/projects/${projectId}/feature-flags/${id}`, json('PATCH', body)),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, projectsApi, tasksApi } from "../../../shared/api";
 import { LoadingState, Spinner } from "../../../shared/components/LoadingIndicator";
 import { CreateTask } from "../../projects/components/CreateTask";
+import { FeatureFlagBadge } from "../../projects/components/FeatureFlagSelect";
 import {
     formatDate,
     STATUS_STYLES,
@@ -170,6 +171,7 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
                     <div className="mt-3">
                         <CreateTask
                             key={createProjectId}
+                            projectId={createProjectId}
                             members={projects.find((project) => project.id === createProjectId)?.memberList ?? []}
                             onCancel={() => setCreateProjectId("")}
                             onCreate={createTask}
@@ -259,6 +261,7 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
                                     <article key={task.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_160px_110px_150px_auto] lg:items-center">
                                         <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-w-0 text-left">
                                             <p className="text-sm font-semibold text-slate-900 hover:underline">{task.title}</p>
+                                            {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-1" />}
                                             <p className="mt-1 truncate text-xs text-slate-500">
                                                 {task.projectTitle} · {task.description || "Chưa có mô tả"}
                                                 {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}

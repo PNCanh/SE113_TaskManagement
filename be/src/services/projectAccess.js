@@ -7,6 +7,8 @@ const PROJECT_SELECT = `id, name, description, owner_id, start_date, end_date, a
     project_members(user_id, role, created_at, profile:profiles(${PROFILE_SUMMARY}))`;
 
 const TASK_SELECT = `id, project_id, title, description, status, priority, due_date, completed_at, created_by, created_at, updated_at,
+    feature_flag_id,
+    feature_flag:project_feature_flags!tasks_feature_flag_fkey(id, name, enabled, deleted_at),
     creator:profiles!tasks_created_by_fkey(full_name),
     project:projects(name),
     task_assignees(user_id, profile:profiles!task_assignees_user_id_fkey(${PROFILE_SUMMARY})),

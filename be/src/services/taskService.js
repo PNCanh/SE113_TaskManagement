@@ -26,6 +26,30 @@ function readTodoContents(todos) {
         .map((content) => content.trim().slice(0, 500));
 }
 
+/**
+ * Đọc featureFlagId từ body và kiểm tra flag thuộc project.
+ * Không cho chọn flag đang tắt / đã xóa, trừ khi task đã gắn sẵn flag đó (`currentFlagId`).
+ * Trả về undefined (không đổi), null (gỡ flag) hoặc id flag.
+ */
+async function resolveFeatureFlag(req, projectId, value, currentFlagId = null) {
+    if (value === undefined) return undefined;
+    if (value === null || value === "") return null;
+    if (!isUuid(value)) throw badRequest("Feature flag không hợp lệ.", { field: "featureFlagId" });
+    if (value === currentFlagId) return value;
+    const flag = unwrap(
+        await req.auth.db
+            .from("project_feature_flags")
+            .select("id, enabled")
+            .eq("project_id", projectId)
+            .eq("id", value)
+            .is("deleted_at", null)
+            .maybeSingle(),
+    );
+    if (!flag) throw badRequest("Feature flag không thuộc dự án này.", { field: "featureFlagId" });
+    if (!flag.enabled) throw badRequest("Feature flag đang tắt, không thể chọn.", { field: "featureFlagId" });
+    return flag.id;
+}
+
 async function getTask(req, taskId) {
     if (!isUuid(taskId)) throw notFound("Không tìm thấy công việc.");
     const task = unwrap(await req.auth.db.from("tasks").select(TASK_SELECT).eq("id", taskId).maybeSingle());
@@ -53,9 +77,14 @@ async function createTaskInProject(req, projectId, body) {
     const input = readTaskInput(body, { partial: false });
     const assigneeIds = (await resolveProjectMembers(req, projectId, body.assigneeIds ?? body.assignees)) ?? [];
     const todos = readTodoContents(body.todos);
+    const featureFlagId = (await resolveFeatureFlag(req, projectId, body.featureFlagId)) ?? null;
 
     const created = unwrap(
-        await req.auth.db.from("tasks").insert({ ...input, project_id: projectId }).select("id").single(),
+        await req.auth.db
+            .from("tasks")
+            .insert({ ...input, project_id: projectId, feature_flag_id: featureFlagId })
+            .select("id")
+            .single(),
         "Không thể tạo công việc.",
     );
     await setAssignees(req, created.id, assigneeIds);
@@ -69,4 +98,4 @@ async function createTaskInProject(req, projectId, body) {
     return toTask(await getTask(req, created.id));
 }
 
-module.exports = { readTaskInput, readTodoContents, getTask, setAssignees, createTaskInProject };
+module.exports = { readTaskInput, readTodoContents, resolveFeatureFlag, getTask, setAssignees, createTaskInProject };
