@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage, notificationsApi, projectsApi, tasksApi, type AppNotification } from '../../shared/api';
 import { useSession } from '../../shared/auth/session';
 import { GlobalSearch } from '../../shared/components/GlobalSearch';
+import { KanbanBoard } from '../kanban/components/KanbanBoard';
 import { LoadingState, Spinner } from '../../shared/components/LoadingIndicator';
 import { NotificationManagement } from '../notifications/components/NotificationManagement';
 import { CreateProject } from '../projects/components/CreateProject';
@@ -374,6 +375,24 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
             </button>
 
             <button
+              onClick={() => onNavigate('kanban')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
+                route === 'kanban' || route.startsWith('kanban/')
+                  ? 'bg-slate-100 text-slate-950 font-semibold'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                  <line x1="15" y1="3" x2="15" y2="21" />
+                </svg>
+                <span>Bảng Kanban</span>
+              </div>
+            </button>
+
+            <button
               onClick={() => onNavigate('notifications')}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
                 route === 'notifications'
@@ -655,6 +674,17 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
           {feedback && <div role="status" className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${feedback.type === 'error' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}><span>{feedback.text}</span><button type="button" onClick={() => setFeedbackState(null)} className="min-h-11 px-2 font-semibold">Đóng</button></div>}
           {route === 'tasks' ? (
             <TaskManagement key={taskAssigneePreset ?? 'all'} projects={projects} onChanged={refreshAll} initialAssigneeId={taskAssigneePreset ?? undefined} />
+          ) : route === 'kanban' || route.startsWith('kanban/') ? (
+            <KanbanBoard
+              projects={projects}
+              projectsLoaded={projectsLoaded}
+              projectId={route.startsWith('kanban/') ? route.slice('kanban/'.length) : null}
+              currentUserId={me.id}
+              onSelectProject={projectId => onNavigate(`kanban/${projectId}`)}
+              onOpenProject={projectId => onNavigate(`projects/${projectId}`)}
+              onCreateProject={() => onNavigate('projects/new')}
+              onChanged={refreshAll}
+            />
           ) : route === 'notifications' ? (
             <NotificationManagement
               notifications={notifications}

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { errorMessage, projectsApi } from '../../../shared/api';
 import { LoadingState, Spinner } from '../../../shared/components/LoadingIndicator';
 import { TaskDetailModal } from '../../tasks/components/TaskDetailModal';
-import { formatDate, STATUS_STYLES, type ProjectDetailData, type TaskInput } from '../projects';
+import { formatDate, STATUS_STYLES, type TaskInput } from '../projects';
+import { useProjectDetail } from '../useProjectDetail';
 import { CreateTask } from './CreateTask';
 import { FeatureFlagBadge } from './FeatureFlagSelect';
 import { FeatureFlags } from './FeatureFlags';
@@ -18,9 +19,7 @@ interface ProjectDetailProps {
 }
 
 export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onDeleted }: ProjectDetailProps) {
-  const [project, setProject] = useState<ProjectDetailData | null>(null);
-  const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const { project, isCurrentProject, isLoading, loadError, clearError, load, retry } = useProjectDetail(projectId);
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [flagsVersion, setFlagsVersion] = useState(0);
@@ -32,32 +31,8 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [pendingAction, setPendingAction] = useState<null | 'save' | 'archive' | 'delete'>(null);
-  const requestIdRef = useRef(0);
 
   const isActionBusy = pendingAction !== null;
-  const isCurrentProject = project?.id === projectId;
-  const isLoading = loadedProjectId !== projectId;
-
-  const load = useCallback(() => {
-    const reqId = ++requestIdRef.current;
-    return projectsApi.get(projectId)
-      .then(data => {
-        if (requestIdRef.current !== reqId) return;
-        setProject(data);
-        setLoadError('');
-        setLoadedProjectId(projectId);
-      })
-      .catch(err => {
-        if (requestIdRef.current !== reqId) return;
-        setLoadError(errorMessage(err));
-        setLoadedProjectId(projectId);
-      });
-  }, [projectId]);
-
-  useEffect(() => {
-    load();
-    return () => { requestIdRef.current += 1; };
-  }, [load]);
 
   const changed = (message?: string) => {
     load();
@@ -82,7 +57,7 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
           <p role="alert" className="text-sm text-rose-700">{loadError}</p>
           <button
             type="button"
-            onClick={() => { setLoadedProjectId(null); setLoadError(''); load(); }}
+            onClick={() => { retry(); }}
             className="min-h-10 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
           >
             Thử lại
@@ -174,7 +149,7 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
             <span role="alert">{loadError}</span>
             <button
               type="button"
-              onClick={() => { setLoadError(''); load(); }}
+              onClick={() => { clearError(); load(); }}
               className="min-h-9 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
             >
               Thử lại

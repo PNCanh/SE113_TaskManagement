@@ -130,6 +130,25 @@ export const STATUS_STYLES: Record<TaskStatus, string> = {
   'Hoàn thành': 'bg-emerald-50 text-emerald-800',
 };
 
+/** Số ngày (tính cả hôm nay) được coi là "sắp đến hạn". */
+export const DUE_SOON_DAYS = 3;
+
+export type DeadlineState =
+  | { kind: 'overdue'; days: number }
+  | { kind: 'soon'; days: number }
+  | null;
+
+/** Tình trạng hạn chót của công việc chưa hoàn thành: trễ hạn / sắp đến hạn / bình thường (null). */
+export function deadlineState(task: Pick<ProjectTask, 'status' | 'dueDate'>, today = todayISO()): DeadlineState {
+  if (task.status === 'Hoàn thành' || !task.dueDate) return null;
+  const due = task.dueDate.slice(0, 10);
+  const days = Math.round((Date.parse(`${due}T00:00:00`) - Date.parse(`${today}T00:00:00`)) / 86_400_000);
+  if (Number.isNaN(days)) return null;
+  if (days < 0) return { kind: 'overdue', days: -days };
+  if (days < DUE_SOON_DAYS) return { kind: 'soon', days };
+  return null;
+}
+
 /** "2026-12-16" -> "16/12/2026" */
 export function formatDate(value?: string | null) {
   if (!value) return '—';

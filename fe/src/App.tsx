@@ -7,9 +7,9 @@ import { authApi, errorMessage, meApi, storeSession } from './shared/api'
 import { clearSession, getSession, updateSessionUser, useSession } from './shared/auth/session'
 import { LoadingState } from './shared/components/LoadingIndicator'
 
-const PROTECTED = ['home', 'projects', 'tasks', 'notifications', 'users', 'settings']
+const PROTECTED = ['home', 'projects', 'tasks', 'kanban', 'notifications', 'users', 'settings']
 const readRoute = () => window.location.hash.slice(1) || 'login'
-const isProtected = (route: string) => PROTECTED.includes(route) || route.startsWith('projects/')
+const isProtected = (route: string) => PROTECTED.includes(route) || route.startsWith('projects/') || route.startsWith('kanban/')
 
 function subscribeToRoute(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
