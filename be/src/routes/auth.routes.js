@@ -1,6 +1,6 @@
 const express = require("express");
 const env = require("../config/env");
-const { createPublicClient, createUserClient, createPkceClient } = require("../config/supabase");
+const { createPublicClient, createUserClient, pkceAuth } = require("../config/supabase");
 const { requireAuth, loadActiveProfile } = require("../middleware/auth");
 const { createFlow, takeFlow, issueSessionCode, takeSessionCode } = require("../services/authFlowStore");
 const { HttpError, badRequest, unauthorized } = require("../utils/http");
@@ -29,6 +29,9 @@ function safeRedirect(value, fallback) {
         return fallback;
     }
 }
+
+/** URL Supabase chuyển hướng về sau khi xác thực; `flow` là trạng thái đã mã hóa. */
+const callbackUrl = (flow) => withQuery(`${env.backendUrl}/api/auth/callback`, { flow: flow.id });
 
 /** Gắn tham số vào phần query (trước dấu #) để không làm hỏng hash-route của FE. */
 function withQuery(target, params) {
@@ -145,18 +148,14 @@ router.post("/logout", requireAuth, async (req, res) => {
 router.get("/google", async (req, res) => {
     const redirectTo = safeRedirect(req.query.redirectTo, `${env.frontendUrl}/#home`);
     const flow = createFlow("oauth", { redirectTo });
-    const { data, error } = await createPkceClient(flow.storage).auth.signInWithOAuth({
-        provider: "google",
-        options: {
-            redirectTo: `${env.backendUrl}/api/auth/callback?flow=${flow.id}`,
-            skipBrowserRedirect: true,
-            queryParams: { prompt: "select_account" },
-        },
+    const url = pkceAuth.oauthUrl("google", {
+        redirectTo: callbackUrl(flow),
+        challenge: flow.challenge,
+        queryParams: { prompt: "select_account" },
     });
-    if (error || !data?.url) throw authError(error, "Không thể khởi tạo đăng nhập Google.");
     console.log(`[auth] google flow started -> return to ${redirectTo}`);
-    if (req.query.redirect === "1") return res.redirect(data.url);
-    res.json({ data: { url: data.url } });
+    if (req.query.redirect === "1") return res.redirect(url);
+    res.json({ data: { url } });
 });
 
 // GET /api/auth/callback?flow=...&code=...  (Supabase chuyển hướng về đây)
@@ -172,24 +171,26 @@ router.get("/callback", async (req, res) => {
         return res.redirect(withQuery(flow.redirectTo, { auth_error: String(providerError || "Thiếu mã xác thực.") }));
     }
 
-    const { data, error } = await createPkceClient(flow.storage).auth.exchangeCodeForSession(req.query.code);
-    if (error || !data.session) {
+    const { data: session, error } = await pkceAuth.exchange(req.query.code, flow.verifier);
+    if (error || !session?.refresh_token) {
         console.warn(`[auth] ${flow.type} code exchange failed: ${error?.code || ""} ${error?.message || "no session"}`);
         return res.redirect(withQuery(flow.redirectTo, { auth_error: "Xác thực thất bại, vui lòng thử lại." }));
     }
 
-    console.log(`[auth] ${flow.type} callback OK: ${data.session.user.email}`);
-    const code = issueSessionCode({ type: flow.type, session: data.session });
+    console.log(`[auth] ${flow.type} callback OK: ${session.user?.email}`);
+    const code = issueSessionCode({ type: flow.type, session });
     const param = flow.type === "recovery" ? "recovery_code" : "auth_code";
     res.redirect(withQuery(flow.redirectTo, { [param]: code }));
 });
 
 // POST /api/auth/exchange { code } -> session (sau khi đăng nhập Google)
 router.post("/exchange", async (req, res) => {
-    const code = requireString(req.body?.code, "code", { max: 200 });
+    const code = requireString(req.body?.code, "code", { max: 2000 });
     const entry = takeSessionCode(code);
     if (!entry || entry.type !== "oauth") throw unauthorized("Mã đăng nhập không hợp lệ hoặc đã hết hạn.");
-    res.json({ data: await sessionResponse(entry.session) });
+    const { data, error } = await createPublicClient().auth.refreshSession({ refresh_token: entry.refreshToken });
+    if (error || !data.session) throw unauthorized("Mã đăng nhập không hợp lệ hoặc đã hết hạn.");
+    res.json({ data: await sessionResponse(data.session) });
 });
 
 // POST /api/auth/forgot-password { email, redirectTo? }
@@ -197,9 +198,7 @@ router.post("/forgot-password", async (req, res) => {
     const email = requireEmail(req.body?.email);
     const redirectTo = safeRedirect(req.body?.redirectTo, `${env.frontendUrl}/#forgot-password`);
     const flow = createFlow("recovery", { redirectTo });
-    const { error } = await createPkceClient(flow.storage).auth.resetPasswordForEmail(email, {
-        redirectTo: `${env.backendUrl}/api/auth/callback?flow=${flow.id}`,
-    });
+    const { error } = await pkceAuth.recover(email, { redirectTo: callbackUrl(flow), challenge: flow.challenge });
     if (error && (error.status === 429 || String(error.code).includes("rate_limit"))) {
         throw authError(error, "Không thể gửi email.");
     }
@@ -211,7 +210,7 @@ router.post("/forgot-password", async (req, res) => {
 // POST /api/auth/reset-password { code, password, confirmPassword? }
 // `code` là recovery_code nhận được trên URL sau khi bấm link trong email.
 router.post("/reset-password", async (req, res) => {
-    const code = requireString(req.body?.code, "code", { max: 200 });
+    const code = requireString(req.body?.code, "code", { max: 2000 });
     const password = requirePassword(req.body?.password);
     if (req.body?.confirmPassword !== undefined && req.body.confirmPassword !== password) {
         throw badRequest("Mật khẩu xác nhận không khớp.", { field: "confirmPassword" });
@@ -220,10 +219,7 @@ router.post("/reset-password", async (req, res) => {
     if (!entry || entry.type !== "recovery") throw unauthorized("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
 
     const client = createPublicClient();
-    const { error: sessionError } = await client.auth.setSession({
-        access_token: entry.session.access_token,
-        refresh_token: entry.session.refresh_token,
-    });
+    const { error: sessionError } = await client.auth.refreshSession({ refresh_token: entry.refreshToken });
     if (sessionError) throw unauthorized("Liên kết đặt lại mật khẩu đã hết hạn.");
     const { error } = await client.auth.updateUser({ password });
     if (error) throw authError(error, "Không thể đặt lại mật khẩu.");

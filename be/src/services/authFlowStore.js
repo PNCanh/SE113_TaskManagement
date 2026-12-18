@@ -1,57 +1,71 @@
 const crypto = require("crypto");
+const env = require("../config/env");
 
-// Lưu tạm trong RAM (đủ cho 1 instance BE). Khi scale nhiều instance
-// cần chuyển sang Redis / bảng DB.
+// Stateless: trạng thái của luồng OAuth / email khôi phục và mã đổi session được
+// mã hóa (AES-256-GCM) vào chính token đặt trên URL, nên không cần RAM / Redis.
+// Chạy được trên serverless (Vercel), nơi mỗi request có thể rơi vào instance khác.
 const FLOW_TTL_MS = 10 * 60 * 1000; // luồng OAuth / email khôi phục chờ callback
 const CODE_TTL_MS = 2 * 60 * 1000; // mã đổi lấy session sau callback
 
-const flows = new Map();
-const sessionCodes = new Map();
+const sha256 = (value) => crypto.createHash("sha256").update(value).digest();
 
-const randomId = () => crypto.randomBytes(24).toString("base64url");
+const key = (() => {
+    if (env.authFlowSecret) return sha256(`auth-flow:${env.authFlowSecret}`);
+    if (env.supabaseSecretKey) return sha256(`auth-flow:${env.supabaseSecretKey}`);
+    // Chỉ ổn khi chạy 1 tiến trình (local). Trên serverless phải đặt AUTH_FLOW_SECRET.
+    console.warn("[auth] Thiếu AUTH_FLOW_SECRET: dùng khóa ngẫu nhiên theo tiến trình.");
+    return crypto.randomBytes(32);
+})();
 
-/** Storage tương thích supabase-js để giữ code_verifier của PKCE. */
-function createMemoryStorage() {
-    const items = new Map();
-    return {
-        getItem: (key) => (items.has(key) ? items.get(key) : null),
-        setItem: (key, value) => void items.set(key, value),
-        removeItem: (key) => void items.delete(key),
-    };
+function seal(purpose, payload, ttlMs) {
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    cipher.setAAD(Buffer.from(purpose));
+    const body = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + ttlMs }));
+    const encrypted = Buffer.concat([cipher.update(body), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
 }
 
-function createFlow(type, extra = {}) {
-    const id = randomId();
-    const flow = { id, type, storage: createMemoryStorage(), expiresAt: Date.now() + FLOW_TTL_MS, ...extra };
-    flows.set(id, flow);
-    return flow;
+function unseal(purpose, token) {
+    if (typeof token !== "string" || token.length > 4000) return null;
+    try {
+        const raw = Buffer.from(token, "base64url");
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, raw.subarray(0, 12));
+        decipher.setAAD(Buffer.from(purpose));
+        decipher.setAuthTag(raw.subarray(12, 28));
+        const payload = JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString());
+        return payload.exp >= Date.now() ? payload : null;
+    } catch {
+        return null;
+    }
 }
 
+/** Tạo luồng PKCE mới: trả về token đặt vào URL callback và code_challenge gửi cho Supabase. */
+function createFlow(type, { redirectTo }) {
+    const verifier = crypto.randomBytes(48).toString("base64url");
+    const challenge = sha256(verifier).toString("base64url");
+    const id = seal("flow", { type, redirectTo, verifier }, FLOW_TTL_MS);
+    return { id, type, redirectTo, challenge };
+}
+
+/** Đọc luồng từ token trên URL callback; null nếu sai / hết hạn. */
 function takeFlow(id) {
-    const flow = flows.get(id);
-    flows.delete(id);
-    if (!flow || flow.expiresAt < Date.now()) return null;
-    return flow;
+    const flow = unseal("flow", id);
+    return flow && { type: flow.type, redirectTo: flow.redirectTo, verifier: flow.verifier };
 }
 
-/** Cấp mã dùng 1 lần để FE đổi lấy session (tránh đưa token lên URL). */
-function issueSessionCode(payload) {
-    const code = randomId();
-    sessionCodes.set(code, { ...payload, expiresAt: Date.now() + CODE_TTL_MS });
-    return code;
+/**
+ * Cấp mã ngắn hạn để FE đổi lấy session (tránh đưa access token lên URL).
+ * Chỉ chứa refresh token đã mã hóa; khi đổi, BE làm mới session nên refresh token
+ * này bị Supabase xoay vòng và không dùng lại được nữa.
+ */
+function issueSessionCode({ type, session }) {
+    return seal("session", { type, refreshToken: session.refresh_token }, CODE_TTL_MS);
 }
 
 function takeSessionCode(code) {
-    const entry = sessionCodes.get(code);
-    sessionCodes.delete(code);
-    if (!entry || entry.expiresAt < Date.now()) return null;
-    return entry;
+    const entry = unseal("session", code);
+    return entry && { type: entry.type, refreshToken: entry.refreshToken };
 }
-
-setInterval(() => {
-    const now = Date.now();
-    for (const [key, value] of flows) if (value.expiresAt < now) flows.delete(key);
-    for (const [key, value] of sessionCodes) if (value.expiresAt < now) sessionCodes.delete(key);
-}, 60 * 1000).unref();
 
 module.exports = { createFlow, takeFlow, issueSessionCode, takeSessionCode };

@@ -4,22 +4,15 @@ Express 5 + Supabase (Auth + Postgres). BE gọi Supabase **dưới danh nghĩa 
 
 ## Cài đặt & chạy
 
-1. **Chạy migration** (xóa và tạo lại toàn bộ table trong schema `public`):
-   Supabase Dashboard → SQL Editor → dán nội dung
-   [`supabase/migrations/20261216170000_reset_task_management_schema.sql`](../supabase/migrations/20261216170000_reset_task_management_schema.sql) → Run.
-2. **Cấp quyền admin** cho một tài khoản (sau khi tài khoản đó đăng ký):
-   ```sql
-   update public.profiles set system_role = 'admin' where lower(email) = lower('ban@example.com');
-   ```
-3. **Cấu hình Supabase Auth** (Dashboard → Authentication):
-   - URL Configuration → Redirect URLs: thêm `http://localhost:3000/**`
-   - Providers → Google: bật và nhập Client ID/Secret của Google Cloud.
-4. **Biến môi trường**: BE đọc `.env` ở thư mục gốc repo (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Các biến khác xem [`.env.example`](.env.example).
-5. ```bash
-   cd be
-   npm install
-   npm run dev      # http://localhost:3000
-   ```
+Xem hướng dẫn đầy đủ (biến môi trường, migration, cấu hình Supabase Auth, tài khoản admin) ở [README gốc](../README.md).
+
+```bash
+cp .env.example .env   # điền SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
+npm install
+npm run dev            # http://localhost:3000
+```
+
+Trên Vercel, BE chạy dạng serverless: [`api/index.js`](api/index.js) xuất Express app, [`vercel.json`](vercel.json) chuyển mọi request về đó.
 
 ## Quy ước
 

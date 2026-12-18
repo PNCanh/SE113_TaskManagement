@@ -27,18 +27,54 @@ function createUserClient(accessToken) {
     });
 }
 
-/**
- * Client cho luồng PKCE (Google OAuth, email khôi phục mật khẩu).
- * `storage` lưu code_verifier giữa bước tạo URL và bước callback.
- * Phải bật persistSession: khi tắt, auth-js bỏ qua `storage` được truyền vào
- * và dùng bộ nhớ riêng của từng client -> bước callback không tìm thấy verifier.
- * `storage` là object trong RAM của từng flow nên không lưu gì ra ngoài.
- */
-function createPkceClient(storage) {
-    return createClient(env.supabaseUrl, env.supabaseKey, {
-        auth: { ...baseAuth, persistSession: true, flowType: "pkce", storage },
+const authUrl = `${env.supabaseUrl.replace(/\/$/, "")}/auth/v1`;
+
+/** Gọi trực tiếp REST của Supabase Auth; ném lỗi dạng AuthError của supabase-js. */
+async function authRequest(path, { query = {}, body } = {}) {
+    const url = new URL(`${authUrl}${path}`);
+    for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+    const res = await fetch(url, {
+        method: "POST",
+        headers: { apikey: env.supabaseKey, "Content-Type": "application/json" },
+        body: JSON.stringify(body ?? {}),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const error = new Error(data.msg || data.error_description || data.message || `HTTP ${res.status}`);
+        error.status = res.status;
+        error.code = data.error_code || data.error || "";
+        return { data: null, error };
+    }
+    return { data, error: null };
 }
+
+/**
+ * Luồng PKCE chạy stateless (không lưu code_verifier trong client): BE tự tạo
+ * verifier/challenge (xem services/authFlowStore.js) và gọi Supabase Auth qua REST.
+ */
+const pkceAuth = {
+    /** URL đăng nhập OAuth (Google...) để chuyển trình duyệt tới. */
+    oauthUrl(provider, { redirectTo, challenge, queryParams = {} }) {
+        const url = new URL(`${authUrl}/authorize`);
+        url.searchParams.set("provider", provider);
+        url.searchParams.set("redirect_to", redirectTo);
+        url.searchParams.set("code_challenge", challenge);
+        url.searchParams.set("code_challenge_method", "s256");
+        for (const [name, value] of Object.entries(queryParams)) url.searchParams.set(name, value);
+        return url.toString();
+    },
+    /** Gửi email khôi phục mật khẩu. */
+    recover(email, { redirectTo, challenge }) {
+        return authRequest("/recover", {
+            query: { redirect_to: redirectTo },
+            body: { email, code_challenge: challenge, code_challenge_method: "s256" },
+        });
+    },
+    /** Đổi auth code (từ callback) + verifier lấy session. */
+    exchange(authCode, verifier) {
+        return authRequest("/token", { query: { grant_type: "pkce" }, body: { auth_code: authCode, code_verifier: verifier } });
+    },
+};
 
 /** Client quản trị (tùy chọn) khi có SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY. */
 const adminClient = env.supabaseSecretKey
@@ -48,6 +84,6 @@ const adminClient = env.supabaseSecretKey
 module.exports = {
     createPublicClient,
     createUserClient,
-    createPkceClient,
+    pkceAuth,
     adminClient,
 };
