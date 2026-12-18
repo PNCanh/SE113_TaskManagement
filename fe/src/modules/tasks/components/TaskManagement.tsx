@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, projectsApi, tasksApi } from "../../../shared/api";
 import { LoadingState, Spinner } from "../../../shared/components/LoadingIndicator";
+import { useSyncEvents, useSyncSnapshot } from "../../../shared/sync/syncQueue";
 import { CreateTask } from "../../projects/components/CreateTask";
 import { FeatureFlagBadge } from "../../projects/components/FeatureFlagSelect";
 import {
@@ -13,6 +14,7 @@ import {
     type TaskInput,
     type UserSummary,
 } from "../../projects/projects";
+import { taskStatusSync, withPendingStatus } from "../taskStatusSync";
 import { TaskDetailModal } from "./TaskDetailModal";
 
 interface TaskManagementProps {
@@ -44,7 +46,6 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [reloadKey, setReloadKey] = useState(0);
-    const [updatingTaskIds, setUpdatingTaskIds] = useState<string[]>([]);
     const requestIdRef = useRef(0);
 
     const requestKey = JSON.stringify([debouncedQuery, projectFilter, statusFilter, priorityFilter, assignee, due, mine, sort, page, reloadKey]);
@@ -106,18 +107,28 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
         [onChanged],
     );
 
-    const toggleTaskStatus = async (task: ProjectTask) => {
-        if (updatingTaskIds.includes(task.id)) return;
-        setUpdatingTaskIds((current) => [...current, task.id]);
-        setError("");
-        try {
-            await tasksApi.update(task.id, { status: task.status === "Hoàn thành" ? "Cần làm" : "Hoàn thành" });
-            reload("Đã cập nhật công việc.");
-        } catch (err) {
-            setError(errorMessage(err));
-        } finally {
-            setUpdatingTaskIds((current) => current.filter((id) => id !== task.id));
+    // Trạng thái chưa được server xác nhận được phủ lên danh sách: bấm là đổi ngay, không chờ API.
+    const pendingStatus = useSyncSnapshot(taskStatusSync);
+    const displayRows = useMemo(() => withPendingStatus(rows, pendingStatus), [rows, pendingStatus]);
+
+    useSyncEvents(taskStatusSync, (event) => {
+        if (event.type === "confirmed" || event.type === "rejected") {
+            const status = event.type === "confirmed" ? event.value : event.restored;
+            setRows((current) => current.map((item) => (item.id === event.key ? { ...item, status } : item)));
+            if (event.type === "rejected") {
+                const title = rows.find((item) => item.id === event.key)?.title ?? "công việc";
+                setError(`Không thể cập nhật "${title}": ${errorMessage(event.error)}`);
+            }
+        } else {
+            reload(); // tải lại 1 lần khi mọi thay đổi đã lưu xong
         }
+    });
+
+    /** Bấm nhiều lần liên tiếp chỉ gửi trạng thái cuối cùng; bấm 2 lần (đổi rồi đổi lại) thì không gửi gì. */
+    const toggleTaskStatus = (task: ProjectTask) => {
+        const serverStatus = rows.find((item) => item.id === task.id)?.status ?? task.status;
+        setError("");
+        taskStatusSync.set(task.id, task.status === "Hoàn thành" ? "Cần làm" : "Hoàn thành", serverStatus);
     };
 
     const createTask = async (input: TaskInput) => {
@@ -254,45 +265,78 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
                                 <LoadingState label="Đang cập nhật danh sách công việc..." className="text-xs" />
                             </div>
                         )}
-                        <div className={`divide-y divide-slate-100 ${isLoading ? "opacity-60" : ""}`}>
-                            {rows.map((task) => {
-                                const isUpdating = updatingTaskIds.includes(task.id);
-                                return (
-                                    <article key={task.id} className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_160px_110px_150px_auto] lg:items-center">
-                                        <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-w-0 text-left">
-                                            <p className="text-sm font-semibold text-slate-900 hover:underline">{task.title}</p>
-                                            {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-1" />}
-                                            <p className="mt-1 truncate text-xs text-slate-500">
-                                                {task.projectTitle} · {task.description || "Chưa có mô tả"}
-                                                {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}
-                                            </p>
-                                        </button>
-                                        <p className="truncate text-xs text-slate-600">{task.assignee || "Chưa giao"}</p>
-                                        <span><span className={`rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span></span>
-                                        <span className="text-xs text-slate-600">{task.priority} · {formatDate(task.dueDate)}</span>
-                                        <div className="flex gap-2">
-                                            <button
-                                                type="button"
-                                                disabled={isUpdating || isLoading}
-                                                aria-busy={isUpdating || undefined}
-                                                onClick={() => toggleTaskStatus(task)}
-                                                className="min-h-11 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50">
-                                                {isUpdating ? (
-                                                    <span role="status" className="inline-flex items-center gap-1.5">
-                                                        <Spinner className="h-3.5 w-3.5" />
-                                                        Đang cập nhật...
-                                                    </span>
-                                                ) : (
-                                                    task.status === "Hoàn thành" ? "Mở lại" : "Hoàn thành"
-                                                )}
-                                            </button>
-                                            <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">
-                                                Chi tiết
-                                            </button>
-                                        </div>
-                                    </article>
-                                );
-                            })}
+                        <div className={`overflow-x-auto ${isLoading ? "opacity-60" : ""}`}>
+                            <table className="w-full min-w-[1000px] table-fixed text-left text-sm">
+                                <colgroup>
+                                    <col />
+                                    <col className="w-40" />
+                                    <col className="w-32" />
+                                    <col className="w-28" />
+                                    <col className="w-28" />
+                                    <col className="w-72" />
+                                </colgroup>
+                                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    <tr>
+                                        <th scope="col" className="px-4 py-3">Công việc</th>
+                                        <th scope="col" className="px-4 py-3">Người phụ trách</th>
+                                        <th scope="col" className="px-4 py-3">Trạng thái</th>
+                                        <th scope="col" className="px-4 py-3">Ưu tiên</th>
+                                        <th scope="col" className="px-4 py-3">Hạn</th>
+                                        <th scope="col" className="px-4 py-3 text-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {displayRows.map((task) => {
+                                        const sync = pendingStatus.get(task.id);
+                                        return (
+                                            <tr key={task.id} className="align-middle">
+                                                <td className="px-4 py-3">
+                                                    <button type="button" onClick={() => setOpenTaskId(task.id)} className="block w-full min-w-0 text-left">
+                                                        <p className="truncate text-sm font-semibold text-slate-900 hover:underline" title={task.title}>{task.title}</p>
+                                                        {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-1" />}
+                                                        <p className="mt-1 truncate text-xs text-slate-500" title={task.description || undefined}>
+                                                            {task.projectTitle} · {task.description || "Chưa có mô tả"}
+                                                            {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}
+                                                        </p>
+                                                    </button>
+                                                </td>
+                                                <td className="truncate px-4 py-3 text-xs text-slate-600" title={task.assignee || undefined}>
+                                                    {task.assignee || "Chưa giao"}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <span className={`whitespace-nowrap rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span>
+                                                </td>
+                                                <td className="px-4 py-3 text-xs text-slate-600">{task.priority}</td>
+                                                <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{formatDate(task.dueDate)}</td>
+                                                <td className="px-4 py-3">
+                                                    <div className="flex w-full gap-2">
+                                                        <button
+                                                            type="button"
+                                                            aria-busy={(sync && sync.phase !== "failed") || undefined}
+                                                            title={sync?.phase === "failed" ? `Chưa lưu được: ${sync.error}` : undefined}
+                                                            onClick={() => (sync?.phase === "failed" ? taskStatusSync.retry(task.id) : toggleTaskStatus(task))}
+                                                            className={`min-h-11 flex-[3] whitespace-nowrap rounded-lg border px-3 text-xs font-semibold ${
+                                                                sync?.phase === "failed" ? "border-amber-400 bg-amber-50 text-amber-800" : ""
+                                                            }`}>
+                                                            {sync?.phase === "failed" ? (
+                                                                "Chưa lưu · Thử lại"
+                                                            ) : (
+                                                                <span className="inline-flex items-center gap-1.5">
+                                                                    {sync && <Spinner className="h-3 w-3 text-slate-400" />}
+                                                                    {task.status === "Hoàn thành" ? "Mở lại" : "Hoàn thành"}
+                                                                </span>
+                                                            )}
+                                                        </button>
+                                                        <button type="button" onClick={() => setOpenTaskId(task.id)} className="min-h-11 flex-[2] whitespace-nowrap rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">
+                                                            Chi tiết
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     </>
                 )}

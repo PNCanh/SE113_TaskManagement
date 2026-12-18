@@ -1,6 +1,7 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { errorMessage, projectsApi, tasksApi } from '../../../shared/api';
+import { errorMessage, projectsApi } from '../../../shared/api';
 import { LoadingState, Spinner } from '../../../shared/components/LoadingIndicator';
+import { useSyncEvents, useSyncSnapshot } from '../../../shared/sync/syncQueue';
 import { CreateTask } from '../../projects/components/CreateTask';
 import { FeatureFlagBadge } from '../../projects/components/FeatureFlagSelect';
 import {
@@ -19,6 +20,7 @@ import {
 } from '../../projects/projects';
 import { useProjectDetail } from '../../projects/useProjectDetail';
 import { TaskDetailModal } from '../../tasks/components/TaskDetailModal';
+import { taskStatusSync, withPendingStatus } from '../../tasks/taskStatusSync';
 
 interface KanbanBoardProps {
   projects: Project[];
@@ -105,13 +107,18 @@ export function KanbanBoard({
   const [mineOnly, setMineOnly] = useState(false);
   const [dragTaskId, setDragTaskId] = useState<string | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<TaskStatus | null>(null);
-  const [movingIds, setMovingIds] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [showCreateTask, setShowCreateTask] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   const today = todayISO();
-  const tasks = useMemo(() => (isCurrentProject && project ? project.tasks : []), [isCurrentProject, project]);
+  // Trạng thái người dùng vừa kéo thả (chưa được server xác nhận) được phủ lên dữ liệu server,
+  // nên card chuyển cột ngay và không bị lần tải lại nào "kéo" về chỗ cũ.
+  const pendingStatus = useSyncSnapshot(taskStatusSync);
+  const serverTasks = useMemo(() => (isCurrentProject && project ? project.tasks : []), [isCurrentProject, project]);
+  const tasks = useMemo(() => withPendingStatus(serverTasks, pendingStatus), [serverTasks, pendingStatus]);
+  const failedCount = [...pendingStatus.values()].filter(item => item.phase === 'failed').length;
+  const savingCount = pendingStatus.size - failedCount;
   const canEdit = Boolean(isCurrentProject && project?.permissions.canEdit && !project.archived);
 
   const visibleTasks = useMemo(() => {
@@ -136,24 +143,33 @@ export function KanbanBoard({
     onChanged(message);
   };
 
-  const moveTask = async (task: ProjectTask, status: TaskStatus) => {
-    if (!canEdit || task.status === status || movingIds.includes(task.id)) return;
-    setError('');
-    setMovingIds(ids => [...ids, task.id]);
-    // Cập nhật lạc quan: card chuyển cột ngay, đồng bộ lại với server sau.
+  /** Vá trạng thái trong dữ liệu gốc (sau khi server xác nhận / hoàn tác). */
+  const patchStatus = (taskId: string, status: TaskStatus) => {
     setProject(current => current && {
       ...current,
-      tasks: current.tasks.map(item => (item.id === task.id ? { ...item, status } : item)),
+      tasks: current.tasks.map(item => (item.id === taskId && item.status !== status ? { ...item, status } : item)),
     });
-    try {
-      await tasksApi.update(task.id, { status });
+  };
+
+  useSyncEvents(taskStatusSync, event => {
+    if (event.type === 'confirmed') patchStatus(event.key, event.value);
+    else if (event.type === 'rejected') {
+      patchStatus(event.key, event.restored);
+      const title = serverTasks.find(item => item.id === event.key)?.title;
+      if (title !== undefined) setError(`Không thể chuyển "${title}" sang ${event.value}: ${errorMessage(event.error)}`);
+    } else {
+      // Mọi thay đổi đã lưu xong: tải lại 1 lần duy nhất (tiến độ, thống kê...).
+      load();
       onChanged();
-    } catch (err) {
-      setError(`Không thể chuyển "${task.title}": ${errorMessage(err)}`);
-    } finally {
-      await load();
-      setMovingIds(ids => ids.filter(id => id !== task.id));
     }
+  });
+
+  /** Không chờ API: ghi vào hàng đợi, UI đổi ngay. Kéo liên tục chỉ gửi trạng thái cuối cùng. */
+  const moveTask = (task: ProjectTask, status: TaskStatus) => {
+    if (!canEdit || task.status === status) return;
+    const serverStatus = serverTasks.find(item => item.id === task.id)?.status ?? task.status;
+    setError('');
+    taskStatusSync.set(task.id, status, serverStatus);
   };
 
   const createTask = async (input: TaskInput) => {
@@ -276,6 +292,25 @@ export function KanbanBoard({
               Bạn chỉ có quyền xem trong dự án này nên không thể kéo thả công việc.
             </p>
           )}
+          {failedCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span role="alert">
+                {failedCount} thay đổi chưa lưu được (lỗi kết nối). Bảng vẫn giữ thay đổi của bạn và sẽ tự gửi lại khi có mạng.
+              </span>
+              <span className="flex gap-2">
+                <button type="button" onClick={() => taskStatusSync.retry()} className="min-h-9 rounded-lg bg-amber-600 px-3 text-xs font-semibold text-white hover:bg-amber-700">
+                  Thử lại ngay
+                </button>
+                <button type="button" onClick={() => taskStatusSync.discard()} className="min-h-9 rounded-lg border border-amber-400 bg-white px-3 text-xs font-semibold hover:bg-amber-100">
+                  Hoàn tác
+                </button>
+              </span>
+            </div>
+          ) : savingCount > 0 && (
+            <p role="status" className="inline-flex items-center gap-2 text-xs text-slate-500">
+              <Spinner className="h-3 w-3" /> Đang lưu {savingCount} thay đổi...
+            </p>
+          )}
           {(error || loadError) && (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               <span role="alert">{error || loadError}</span>
@@ -357,7 +392,7 @@ export function KanbanBoard({
                     {columnTasks.map(task => {
                       const deadline = deadlineState(task, today);
                       const priority = PRIORITY_CARD[task.priority];
-                      const isMoving = movingIds.includes(task.id);
+                      const sync = pendingStatus.get(task.id);
                       const isDragging = dragTaskId === task.id;
                       const doneTodos = task.todos.filter(todo => todo.isDone).length;
                       const prev = TASK_STATUSES[columnIndex - 1];
@@ -365,15 +400,15 @@ export function KanbanBoard({
                       return (
                         <article
                           key={task.id}
-                          draggable={canEdit && !isMoving}
+                          draggable={canEdit}
                           onDragStart={event => onDragStart(event, task)}
                           onDragEnd={onDragEnd}
-                          aria-busy={isMoving || undefined}
+                          aria-busy={sync && sync.phase !== 'failed' ? true : undefined}
                           className={`group rounded-lg border border-slate-200 border-l-4 p-3 shadow-xs transition ${priority.card} ${
                             deadline?.kind === 'overdue' ? 'ring-1 ring-rose-300' : ''
                           } ${task.status === 'Hoàn thành' ? 'opacity-75' : ''} ${
                             canEdit ? 'cursor-grab active:cursor-grabbing hover:shadow-md' : ''
-                          } ${isDragging ? 'opacity-40' : ''}`}
+                          } ${isDragging ? 'opacity-40' : ''} ${sync?.phase === 'failed' ? 'ring-2 ring-amber-400' : ''}`}
                         >
                           {deadline && <div className="mb-2"><DeadlineBadge state={deadline} /></div>}
                           <button type="button" onClick={() => setOpenTaskId(task.id)} className="block w-full text-left">
@@ -415,25 +450,34 @@ export function KanbanBoard({
                                 </span>
                               )}
                             </div>
-                            {isMoving ? (
-                              <span role="status" className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                                <Spinner className="h-3 w-3" /> Đang lưu...
-                              </span>
-                            ) : canEdit && (
-                              // Nút chuyển cột cho bàn phím / màn hình cảm ứng (không kéo thả được).
-                              <div className="flex gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                                {prev && (
-                                  <button type="button" onClick={() => moveTask(task, prev)} aria-label={`Chuyển "${task.title}" sang ${prev}`} title={`Chuyển sang ${prev}`} className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-xs text-slate-600 hover:bg-slate-100">
-                                    ←
-                                  </button>
-                                )}
-                                {next && (
-                                  <button type="button" onClick={() => moveTask(task, next)} aria-label={`Chuyển "${task.title}" sang ${next}`} title={`Chuyển sang ${next}`} className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-xs text-slate-600 hover:bg-slate-100">
-                                    →
-                                  </button>
-                                )}
-                              </div>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              {sync?.phase === 'failed' ? (
+                                <button type="button" onClick={() => taskStatusSync.retry(task.id)} title={sync.error} className="rounded border border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100">
+                                  Chưa lưu · Thử lại
+                                </button>
+                              ) : sync && (
+                                // Chỉ báo nhẹ, không khóa card: vẫn kéo thả / bấm chuyển tiếp được.
+                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400" title={sync.phase === 'retrying' ? `Đang thử lại: ${sync.error}` : 'Đang lưu'}>
+                                  <Spinner className="h-2.5 w-2.5" />
+                                  {sync.phase === 'retrying' && 'Thử lại...'}
+                                </span>
+                              )}
+                              {canEdit && (
+                                // Nút chuyển cột cho bàn phím / màn hình cảm ứng (không kéo thả được).
+                                <div className="flex gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                                  {prev && (
+                                    <button type="button" onClick={() => moveTask(task, prev)} aria-label={`Chuyển "${task.title}" sang ${prev}`} title={`Chuyển sang ${prev}`} className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-xs text-slate-600 hover:bg-slate-100">
+                                      ←
+                                    </button>
+                                  )}
+                                  {next && (
+                                    <button type="button" onClick={() => moveTask(task, next)} aria-label={`Chuyển "${task.title}" sang ${next}`} title={`Chuyển sang ${next}`} className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-xs text-slate-600 hover:bg-slate-100">
+                                      →
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </article>
                       );
