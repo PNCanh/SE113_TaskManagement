@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage, notificationsApi, projectsApi, tasksApi, type AppNotification } from '../../shared/api';
 import { useSession } from '../../shared/auth/session';
 import { GlobalSearch } from '../../shared/components/GlobalSearch';
+import { LoadingState, Spinner } from '../../shared/components/LoadingIndicator';
 import { NotificationManagement } from '../notifications/components/NotificationManagement';
 import { CreateProject } from '../projects/components/CreateProject';
 import { ProjectCard } from '../projects/components/ProjectCard';
@@ -25,12 +26,12 @@ const avatarColor = (id: string) => AVATAR_COLORS[[...id].reduce((sum, char) => 
 const NOTIFICATION_POLL_MS = 60_000;
 
 /** Nhãn hạn chót cho dashboard. */
-function dueInfo(task: ProjectTask): { text: string; type: 'urgent' | 'warning' | 'normal' | 'done' } {
+function dueInfo(task: ProjectTask, today: string, tomorrow: string): { text: string; type: 'urgent' | 'warning' | 'normal' | 'done' } {
   if (task.status === 'Hoàn thành') return { text: 'Đã xong', type: 'done' };
   if (!task.dueDate) return { text: 'Không hạn', type: 'normal' };
-  if (task.dueDate < todayISO()) return { text: `Trễ hạn ${formatDate(task.dueDate).slice(0, 5)}`, type: 'urgent' };
-  if (task.dueDate === todayISO()) return { text: 'Hôm nay', type: 'warning' };
-  if (task.dueDate === todayISO(1)) return { text: 'Ngày mai', type: 'normal' };
+  if (task.dueDate < today) return { text: `Trễ hạn ${formatDate(task.dueDate).slice(0, 5)}`, type: 'urgent' };
+  if (task.dueDate === today) return { text: 'Hôm nay', type: 'warning' };
+  if (task.dueDate === tomorrow) return { text: 'Ngày mai', type: 'normal' };
   return { text: formatDate(task.dueDate).slice(0, 5), type: 'normal' };
 }
 
@@ -38,6 +39,7 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
   const session = useSession();
   const me = session!.user;
   const isAdmin = me.roleCode === 'admin';
+  const [currentDate, setCurrentDate] = useState(() => new Date());
   const [taskFilter, setTaskFilter] = useState<'all' | 'mine'>('all');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -45,14 +47,28 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [projectsError, setProjectsError] = useState('');
   const [projectFilter, setProjectFilter] = useState('active');
   const [tasks, setTasks] = useState<ProjectTask[]>([]);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [tasksLoaded, setTasksLoaded] = useState(false);
+  const [tasksError, setTasksError] = useState('');
+  const [{ notifications, unreadCount }, setNotificationSnapshot] = useState({
+    notifications: [] as AppNotification[],
+    unreadCount: 0,
+  });
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false);
+  const [notificationsError, setNotificationsError] = useState('');
   const [feedback, setFeedbackState] = useState<Feedback>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<UserSummary | null>(null);
   const [taskAssigneePreset, setTaskAssigneePreset] = useState<string | null>(null);
+  const [togglingTaskIds, setTogglingTaskIds] = useState<string[]>([]);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+  const [markingReadIds, setMarkingReadIds] = useState<string[]>([]);
+  const hasLoadedProjectsRef = useRef(false);
+  const hasLoadedTasksRef = useRef(false);
+  const hasLoadedNotificationsRef = useRef(false);
+  const notificationRequestId = useRef(0);
 
   const setFeedback = useCallback((text?: string, type: 'success' | 'error' = 'success') => {
     if (text) setFeedbackState({ type, text });
@@ -60,24 +76,91 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
   const showError = useCallback((error: unknown) => setFeedback(errorMessage(error), 'error'), [setFeedback]);
 
   const loadProjects = useCallback(
-    () => projectsApi.list('all').then(setProjects).catch(showError).finally(() => setProjectsLoaded(true)),
+    () =>
+      projectsApi
+        .list('all')
+        .then(data => {
+          hasLoadedProjectsRef.current = true;
+          setProjects(data);
+          setProjectsError('');
+        })
+        .catch(error => {
+          showError(error);
+          if (!hasLoadedProjectsRef.current) setProjectsError(errorMessage(error));
+        })
+        .finally(() => setProjectsLoaded(true)),
     [showError],
   );
   // Dữ liệu cho dashboard: công việc trong các dự án đang hoạt động
   const loadTasks = useCallback(
-    () => tasksApi.list({ pageSize: 100, sort: 'due' }).then(result => setTasks(result.data)).catch(showError),
+    () =>
+      tasksApi
+        .list({ pageSize: 100, sort: 'due' })
+        .then(result => {
+          hasLoadedTasksRef.current = true;
+          setTasks(result.data);
+          setTasksError('');
+        })
+        .catch(error => {
+          showError(error);
+          if (!hasLoadedTasksRef.current) setTasksError(errorMessage(error));
+        })
+        .finally(() => setTasksLoaded(true)),
     [showError],
   );
   const loadNotifications = useCallback(
-    () => notificationsApi.list().then(result => { setNotifications(result.data); setUnreadCount(result.meta.unreadCount ?? 0); }).catch(() => undefined),
+    () => {
+      const requestId = ++notificationRequestId.current;
+      return notificationsApi
+        .list()
+        .then(result => {
+          if (requestId !== notificationRequestId.current) return;
+          hasLoadedNotificationsRef.current = true;
+          setNotificationSnapshot({ notifications: result.data, unreadCount: result.meta.unreadCount ?? 0 });
+          setNotificationsError('');
+        })
+        .catch(error => {
+          if (requestId !== notificationRequestId.current) return;
+          if (!hasLoadedNotificationsRef.current) setNotificationsError(errorMessage(error));
+        })
+        .finally(() => {
+          if (requestId === notificationRequestId.current) setNotificationsLoaded(true);
+        });
+    },
     [],
   );
 
+  const retryProjects = () => {
+    setProjectsLoaded(false);
+    setProjectsError('');
+    loadProjects();
+  };
+  const retryTasks = () => {
+    setTasksLoaded(false);
+    setTasksError('');
+    loadTasks();
+  };
+  const retryNotifications = () => {
+    setNotificationsLoaded(false);
+    setNotificationsError('');
+    loadNotifications();
+  };
+
   useEffect(() => { loadProjects(); loadTasks(); }, [loadProjects, loadTasks]);
+  useEffect(() => {
+    const nextMidnight = new Date(currentDate);
+    nextMidnight.setHours(24, 0, 0, 0);
+    const timer = setTimeout(() => setCurrentDate(new Date()), nextMidnight.getTime() - Date.now());
+    return () => clearTimeout(timer);
+  }, [currentDate]);
+
   useEffect(() => {
     loadNotifications();
     const timer = setInterval(loadNotifications, NOTIFICATION_POLL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      notificationRequestId.current += 1;
+    };
   }, [loadNotifications]);
 
   /** Sau mỗi thay đổi: tải lại dự án, công việc, thông báo và hiện thông điệp. */
@@ -90,9 +173,12 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
 
   const isMine = (task: ProjectTask) => task.assigneeIds.includes(me.id) || task.createdById === me.id;
   const openTasks = tasks.filter(task => task.status !== 'Hoàn thành');
-  const today = todayISO();
+  const today = todayISO(0, currentDate);
+  const tomorrow = todayISO(1, currentDate);
+  const dueSoonLimit = todayISO(2, currentDate);
+  const endingSoonLimit = todayISO(7, currentDate);
   const overdueTasks = openTasks.filter(task => task.dueDate && task.dueDate < today);
-  const dueSoonTasks = openTasks.filter(task => task.dueDate && task.dueDate >= today && task.dueDate <= todayISO(2));
+  const dueSoonTasks = openTasks.filter(task => task.dueDate && task.dueDate >= today && task.dueDate <= dueSoonLimit);
   const inProgressCount = tasks.filter(task => task.status === 'Đang làm').length;
   const onTrackRate = openTasks.length ? Math.round(((openTasks.length - overdueTasks.length) / openTasks.length) * 1000) / 10 : 100;
   const activeProjects = projects.filter(project => !project.archived);
@@ -100,20 +186,24 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
   const overallProgress = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
   const myOpenCount = openTasks.filter(isMine).length;
   const todayCount = openTasks.filter(task => isMine(task) && task.dueDate && task.dueDate <= today).length;
-  const projectsEndingSoon = activeProjects.filter(project => project.endDate && project.endDate >= today && project.endDate <= todayISO(7)).length;
+  const projectsEndingSoon = activeProjects.filter(project => project.endDate && project.endDate >= today && project.endDate <= endingSoonLimit).length;
   const upcoming = openTasks.filter(task => task.dueDate && task.dueDate >= today).slice(0, 4);
   const filteredList = tasks.filter(task => (taskFilter === 'mine' ? isMine(task) : true));
   const filteredTasks = [...filteredList.filter(task => task.status !== 'Hoàn thành'), ...filteredList.filter(task => task.status === 'Hoàn thành')].slice(0, 6);
-  const todayLabel = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
+  const todayLabel = currentDate.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const selectedProjectId = route.startsWith('projects/') && route !== 'projects/new' ? route.split('/')[1] : null;
 
   const toggleTask = async (task: ProjectTask) => {
+    if (togglingTaskIds.includes(task.id)) return;
+    setTogglingTaskIds(current => [...current, task.id]);
     try {
       await tasksApi.update(task.id, { status: task.status === 'Hoàn thành' ? 'Cần làm' : 'Hoàn thành' });
-      refreshAll();
+      await Promise.all([loadProjects(), loadTasks(), loadNotifications()]);
     } catch (error) {
       showError(error);
+    } finally {
+      setTogglingTaskIds(current => current.filter(id => id !== task.id));
     }
   };
 
@@ -124,15 +214,40 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
   };
 
   const markRead = async (id: string) => {
-    setNotifications(current => current.map(item => item.id === id ? { ...item, read: true } : item));
-    setUnreadCount(count => Math.max(0, count - 1));
-    await notificationsApi.markRead(id).catch(showError);
+    if (markingAllRead || markingReadIds.includes(id)) return;
+    setMarkingReadIds(current => [...current, id]);
+    try {
+      await notificationsApi.markRead(id);
+      setNotificationSnapshot(current => {
+        if (!current.notifications.some(item => item.id === id && !item.read)) return current;
+        return {
+          notifications: current.notifications.map(item => item.id === id ? { ...item, read: true } : item),
+          unreadCount: Math.max(0, current.unreadCount - 1),
+        };
+      });
+      loadNotifications();
+    } catch (error) {
+      showError(error);
+    } finally {
+      setMarkingReadIds(current => current.filter(item => item !== id));
+    }
   };
 
   const markAllRead = async () => {
-    setNotifications(current => current.map(item => ({ ...item, read: true })));
-    setUnreadCount(0);
-    await notificationsApi.markAllRead().catch(showError);
+    if (markingAllRead || markingReadIds.length > 0 || unreadCount === 0) return;
+    setMarkingAllRead(true);
+    try {
+      const result = await notificationsApi.markAllRead();
+      setNotificationSnapshot(current => ({
+        notifications: current.notifications.map(item => ({ ...item, read: true })),
+        unreadCount: result?.unreadCount ?? 0,
+      }));
+      loadNotifications();
+    } catch (error) {
+      showError(error);
+    } finally {
+      setMarkingAllRead(false);
+    }
   };
 
   return (
@@ -185,7 +300,9 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-xs font-semibold text-slate-900 truncate">Không gian của {me.fullName}</span>
-                <span className="text-[11px] text-slate-500 truncate">{activeProjects.length} dự án đang hoạt động</span>
+                <span className="text-[11px] text-slate-500 truncate">
+                  {!projectsLoaded ? 'Đang tải dự án...' : `${activeProjects.length} dự án đang hoạt động`}
+                </span>
               </div>
             </div>
             <svg className="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -388,19 +505,72 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
                   <div className="p-3 border-b border-slate-100 flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-800">Thông báo</span>
-                    <button type="button" onClick={markAllRead} className="text-[11px] font-medium text-blue-600 cursor-pointer hover:underline">
-                      Đánh dấu đã đọc
+                    <button
+                      type="button"
+                      onClick={markAllRead}
+                      disabled={unreadCount === 0 || markingAllRead || markingReadIds.length > 0 || !notificationsLoaded}
+                      aria-busy={markingAllRead || undefined}
+                      className="text-[11px] font-medium text-blue-600 hover:underline disabled:opacity-40 disabled:no-underline"
+                    >
+                      {markingAllRead ? (
+                        <span role="status" className="inline-flex items-center gap-1">
+                          <Spinner className="h-3 w-3" />
+                          Đang cập nhật...
+                        </span>
+                      ) : (
+                        'Đánh dấu đã đọc'
+                      )}
                     </button>
                   </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                    {!notifications.length && <p className="p-4 text-center text-xs text-slate-500">Chưa có thông báo nào.</p>}
-                    {notifications.slice(0, 10).map(n => (
-                      <button type="button" key={n.id} onClick={() => { if (!n.read) markRead(n.id); if (n.projectId) { setShowNotifications(false); onNavigate(`projects/${n.projectId}`); } }} className={`block w-full p-3 text-left hover:bg-slate-50 transition cursor-pointer ${n.read ? 'bg-white' : 'bg-blue-50/60'}`}>
-                        <p className="text-xs font-semibold text-slate-800">{n.title}</p>
-                        <p className="mt-0.5 text-xs text-slate-600 leading-snug">{n.body}</p>
-                        <span className="text-[10px] text-slate-400 mt-1 block">{n.time}</span>
-                      </button>
-                    ))}
+                  <div aria-busy={!notificationsLoaded || markingAllRead} className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {!notificationsLoaded ? (
+                      <div className="p-4 text-center">
+                        <LoadingState label="Đang tải thông báo..." className="text-xs" />
+                      </div>
+                    ) : notificationsError && !notifications.length ? (
+                      <div className="p-4 text-center space-y-2">
+                        <p role="alert" className="text-xs text-rose-700">{notificationsError}</p>
+                        <button
+                          type="button"
+                          onClick={retryNotifications}
+                          className="rounded-md border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Thử lại
+                        </button>
+                      </div>
+                    ) : !notifications.length ? (
+                      <p className="p-4 text-center text-xs text-slate-500">Chưa có thông báo nào.</p>
+                    ) : (
+                      notifications.slice(0, 10).map(n => {
+                        const isMarking = markingReadIds.includes(n.id);
+                        return (
+                          <button
+                            type="button"
+                            key={n.id}
+                            disabled={isMarking || markingAllRead}
+                            aria-busy={isMarking || undefined}
+                            onClick={() => {
+                              if (!n.read) markRead(n.id);
+                              if (n.projectId) {
+                                setShowNotifications(false);
+                                onNavigate(`projects/${n.projectId}`);
+                              }
+                            }}
+                            className={`block w-full p-3 text-left hover:bg-slate-50 transition disabled:opacity-70 ${n.read ? 'bg-white' : 'bg-blue-50/60'}`}
+                          >
+                            <p className="text-xs font-semibold text-slate-800">{n.title}</p>
+                            <p className="mt-0.5 text-xs text-slate-600 leading-snug">{n.body}</p>
+                            <span className="text-[10px] text-slate-400 mt-1 block">{n.time}</span>
+                            {isMarking && (
+                              <span role="status" className="mt-1 inline-flex items-center gap-1 text-[10px] text-blue-600">
+                                <Spinner className="h-2.5 w-2.5" />
+                                Đang đánh dấu đã đọc...
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
                   <button type="button" onClick={() => { setShowNotifications(false); onNavigate('notifications'); }} className="min-h-11 w-full border-t border-slate-100 text-xs font-semibold text-blue-700">Xem tất cả thông báo</button>
                 </div>
@@ -486,7 +656,17 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
           {route === 'tasks' ? (
             <TaskManagement key={taskAssigneePreset ?? 'all'} projects={projects} onChanged={refreshAll} initialAssigneeId={taskAssigneePreset ?? undefined} />
           ) : route === 'notifications' ? (
-            <NotificationManagement notifications={notifications} onMarkRead={markRead} onMarkAllRead={markAllRead} onOpenProject={projectId => onNavigate(`projects/${projectId}`)} />
+            <NotificationManagement
+              notifications={notifications}
+              loading={!notificationsLoaded}
+              error={notificationsError}
+              onRetry={retryNotifications}
+              markingAllRead={markingAllRead}
+              markingReadIds={markingReadIds}
+              onMarkRead={markRead}
+              onMarkAllRead={markAllRead}
+              onOpenProject={projectId => onNavigate(`projects/${projectId}`)}
+            />
           ) : route === 'users' ? (
             <UserManagement />
           ) : route === 'settings' ? (
@@ -509,7 +689,11 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                   <div>
                     <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Tất cả dự án</h1>
                     <p className="text-sm text-slate-500 mt-1">
-                      {projectsLoaded ? `Theo dõi tiến độ của ${projects.length} dự án bạn tham gia.` : 'Đang tải dự án...'}
+                      {!projectsLoaded
+                        ? 'Đang tải dự án...'
+                        : projectsError && !projects.length
+                          ? 'Không thể tải danh sách dự án.'
+                          : `Theo dõi tiến độ của ${projects.length} dự án bạn tham gia.`}
                     </p>
                   </div>
                   <button onClick={() => onNavigate('projects/new')} className="self-start sm:self-auto flex min-h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">
@@ -522,22 +706,42 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </div>
 
                 <div className="grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
-                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đang hoạt động</p><p className="mt-2 text-2xl">{projects.filter(project => !project.archived).length}</p></div>
-                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đã lưu trữ</p><p className="mt-2 text-2xl">{projects.filter(project => project.archived).length}</p></div>
-                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Tổng dự án</p><p className="mt-2 text-2xl">{projects.length}</p></div>
+                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đang hoạt động</p><p className="mt-2 text-2xl">{projectsLoaded ? projects.filter(project => !project.archived).length : '—'}</p></div>
+                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Đã lưu trữ</p><p className="mt-2 text-2xl">{projectsLoaded ? projects.filter(project => project.archived).length : '—'}</p></div>
+                  <div className="p-4 sm:p-5"><p className="text-xs text-slate-500">Tổng dự án</p><p className="mt-2 text-2xl">{projectsLoaded ? projects.length : '—'}</p></div>
                 </div>
 
                 <section aria-labelledby="project-list-title">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 id="project-list-title" className="text-base font-semibold text-slate-950">Danh sách dự án</h2>
                     <select aria-label="Lọc trạng thái dự án" value={projectFilter} onChange={event => setProjectFilter(event.target.value)} className="rounded-lg border border-slate-300 p-2 text-sm"><option value="active">Đang hoạt động</option><option value="archived">Đã lưu trữ</option><option value="all">Tất cả</option></select>
-                    <span className="text-xs text-slate-500">{projects.length} dự án</span>
+                    <span className="text-xs text-slate-500">{projectsLoaded ? `${projects.length} dự án` : 'Đang tải...'}</span>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {!projects.some(project => projectFilter === 'all' || (projectFilter === 'archived' ? project.archived : !project.archived)) && <p className="text-sm text-slate-500">Không có dự án phù hợp.</p>}
-                    {projects.filter(project => projectFilter === 'all' || (projectFilter === 'archived' ? project.archived : !project.archived)).map(project => (
-                      <ProjectCard key={project.id} project={project} onSelect={() => onNavigate(`projects/${project.id}`)} />
-                    ))}
+                  <div aria-busy={!projectsLoaded} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {!projectsLoaded ? (
+                      <div className="col-span-full rounded-lg border border-slate-200 bg-white p-8 text-center">
+                        <LoadingState label="Đang tải danh sách dự án..." />
+                      </div>
+                    ) : projectsError && !projects.length ? (
+                      <div className="col-span-full rounded-lg border border-rose-200 bg-rose-50 p-6 text-center space-y-3">
+                        <p role="alert" className="text-sm text-rose-700">{projectsError}</p>
+                        <button
+                          type="button"
+                          onClick={retryProjects}
+                          className="min-h-10 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                        >
+                          Thử lại
+                        </button>
+                      </div>
+                    ) : !projects.some(project => projectFilter === 'all' || (projectFilter === 'archived' ? project.archived : !project.archived)) ? (
+                      <p className="text-sm text-slate-500">Không có dự án phù hợp.</p>
+                    ) : (
+                      projects
+                        .filter(project => projectFilter === 'all' || (projectFilter === 'archived' ? project.archived : !project.archived))
+                        .map(project => (
+                          <ProjectCard key={project.id} project={project} onSelect={() => onNavigate(`projects/${project.id}`)} />
+                        ))
+                    )}
                   </div>
                 </section>
               </>
@@ -555,9 +759,13 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                   {todayLabel}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Xin chào {me.fullName}! Bạn có {todayCount} công việc cần hoàn thành hôm nay (kể cả trễ hạn) và {projectsEndingSoon} dự án sắp kết thúc trong 7 ngày.
-              </p>
+              {!projectsLoaded || !tasksLoaded ? (
+                <LoadingState label="Đang tải tổng quan công việc..." className="mt-1 text-xs sm:text-sm" />
+              ) : (
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Xin chào {me.fullName}! Bạn có {todayCount} công việc cần hoàn thành hôm nay (kể cả trễ hạn) và {projectsEndingSoon} dự án sắp kết thúc trong 7 ngày.
+                </p>
+              )}
             </div>
 
             <button onClick={() => onNavigate('projects/new')} className="self-start sm:self-auto flex min-h-11 items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950 sm:text-sm">
@@ -576,43 +784,43 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 <span>Đang thực hiện</span>
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">{inProgressCount}</span>
-                <span className="text-xs text-slate-500 font-medium">/ {openTasks.length} việc chưa xong</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{tasksLoaded ? inProgressCount : '—'}</span>
+                <span className="text-xs text-slate-500 font-medium">/ {tasksLoaded ? openTasks.length : '—'} việc chưa xong</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-blue-600 h-full rounded-full" style={{ width: `${openTasks.length ? (inProgressCount / openTasks.length) * 100 : 0}%` }} />
+                <div className="bg-blue-600 h-full rounded-full" style={{ width: `${tasksLoaded && openTasks.length ? (inProgressCount / openTasks.length) * 100 : 0}%` }} />
               </div>
             </div>
 
             <div className="p-4 sm:p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Đúng tiến độ</span>
-                {overdueTasks.length > 0 && <span className="text-rose-600 font-bold bg-rose-50 px-1.5 py-0.5 rounded text-[11px]">{overdueTasks.length} trễ hạn</span>}
+                {tasksLoaded && overdueTasks.length > 0 && <span className="text-rose-600 font-bold bg-rose-50 px-1.5 py-0.5 rounded text-[11px]">{overdueTasks.length} trễ hạn</span>}
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">{onTrackRate}%</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{tasksLoaded ? `${onTrackRate}%` : '—'}</span>
                 <span className="text-xs text-slate-500 font-medium">tỷ lệ</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-teal-600 h-full rounded-full" style={{ width: `${onTrackRate}%` }} />
+                <div className="bg-teal-600 h-full rounded-full" style={{ width: `${tasksLoaded ? onTrackRate : 0}%` }} />
               </div>
             </div>
 
             <div className="p-4 sm:p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>Sắp đến hạn (48h)</span>
-                {dueSoonTasks.some(task => task.priority === 'Cao' || task.priority === 'Khẩn cấp') && (
+                {tasksLoaded && dueSoonTasks.some(task => task.priority === 'Cao' || task.priority === 'Khẩn cấp') && (
                   <span className="text-amber-600 font-bold bg-amber-50 px-1.5 py-0.5 rounded text-[11px]">
                     {dueSoonTasks.filter(task => task.priority === 'Cao' || task.priority === 'Khẩn cấp').length} ưu tiên cao
                   </span>
                 )}
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">{dueSoonTasks.length}</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{tasksLoaded ? dueSoonTasks.length : '—'}</span>
                 <span className="text-xs text-slate-500 font-medium">công việc</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full rounded-full" style={{ width: `${openTasks.length ? (dueSoonTasks.length / openTasks.length) * 100 : 0}%` }} />
+                <div className="bg-amber-500 h-full rounded-full" style={{ width: `${tasksLoaded && openTasks.length ? (dueSoonTasks.length / openTasks.length) * 100 : 0}%` }} />
               </div>
             </div>
 
@@ -621,11 +829,11 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 <span>Dự án hoạt động</span>
               </div>
               <div className="mt-3 mb-4 flex items-baseline gap-1.5">
-                <span className="text-2xl font-medium tabular-nums text-slate-950">{activeProjects.length}/{projects.length}</span>
+                <span className="text-2xl font-medium tabular-nums text-slate-950">{projectsLoaded ? `${activeProjects.length}/${projects.length}` : '—'}</span>
                 <span className="text-xs text-slate-500 font-medium">dự án</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-blue-700 h-full rounded-full" style={{ width: `${projects.length ? (activeProjects.length / projects.length) * 100 : 0}%` }} />
+                <div className="bg-blue-700 h-full rounded-full" style={{ width: `${projectsLoaded && projects.length ? (activeProjects.length / projects.length) * 100 : 0}%` }} />
               </div>
             </div>
           </div>
@@ -634,12 +842,12 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-8 flex flex-col gap-6">
               {/* SECTION: Dự án gần đây */}
-              <div className="flex flex-col gap-3">
+              <div aria-busy={!projectsLoaded} className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900">Dự án gần đây</h2>
                     <span className="text-[11px] font-semibold px-2 py-0.5 bg-slate-200/80 text-slate-700 rounded-full">
-                      {activeProjects.length} hoạt động
+                      {projectsLoaded ? `${activeProjects.length} hoạt động` : 'Đang tải...'}
                     </span>
                   </div>
                   <button
@@ -650,7 +858,22 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                   </button>
                 </div>
 
-                {projectsLoaded && !activeProjects.length ? (
+                {!projectsLoaded ? (
+                  <div className="rounded-lg border border-slate-200 bg-white p-6 text-center">
+                    <LoadingState label="Đang tải dự án..." />
+                  </div>
+                ) : projectsError && !projects.length ? (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-center space-y-3">
+                    <p role="alert" className="text-sm text-rose-700">{projectsError}</p>
+                    <button
+                      type="button"
+                      onClick={retryProjects}
+                      className="min-h-10 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                ) : !activeProjects.length ? (
                   <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
                     Bạn chưa tham gia dự án nào. <button type="button" onClick={() => onNavigate('projects/new')} className="font-semibold text-blue-700 hover:underline">Tạo dự án đầu tiên</button>
                   </div>
@@ -664,12 +887,12 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
               </div>
 
               {/* SECTION: Công việc gần đây & ưu tiên */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs">
+              <div aria-busy={!tasksLoaded} className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-2xs">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-bold text-slate-900">Công việc gần đây & ưu tiên</h2>
                     <span className="text-[11px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full border border-slate-200/60">
-                      {filteredTasks.length} việc
+                      {tasksLoaded ? `${filteredTasks.length} việc` : 'Đang tải...'}
                     </span>
                   </div>
 
@@ -690,48 +913,74 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </div>
 
                 <div className="divide-y divide-slate-100">
-                  {!filteredTasks.length && <p className="py-6 text-center text-sm text-slate-500">Chưa có công việc nào.</p>}
-                  {filteredTasks.map(task => {
-                    const due = dueInfo(task);
-                    const done = task.status === 'Hoàn thành';
-                    const firstAssignee = task.assigneeList[0];
-                    return (
-                      <div
-                        key={task.id}
-                        onClick={() => setOpenTaskId(task.id)}
-                        className="py-3 sm:py-3.5 flex items-center justify-between gap-3 group cursor-pointer hover:bg-slate-50/60 -mx-2 px-2 rounded-lg transition"
+                  {!tasksLoaded ? (
+                    <div className="py-6 text-center">
+                      <LoadingState label="Đang tải công việc..." />
+                    </div>
+                  ) : tasksError && !tasks.length ? (
+                    <div className="py-6 text-center space-y-3">
+                      <p role="alert" className="text-sm text-rose-700">{tasksError}</p>
+                      <button
+                        type="button"
+                        onClick={retryTasks}
+                        className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={done}
-                            onClick={event => event.stopPropagation()}
-                            onChange={() => toggleTask(task)}
-                            aria-label={done ? 'Mở lại công việc' : 'Đánh dấu hoàn thành'}
-                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer accent-blue-600 shrink-0"
-                          />
-                          <span className={`text-xs sm:text-sm font-medium transition truncate ${done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                            {task.title}
-                          </span>
-                        </div>
+                        Thử lại
+                      </button>
+                    </div>
+                  ) : !filteredTasks.length ? (
+                    <p className="py-6 text-center text-sm text-slate-500">Chưa có công việc nào.</p>
+                  ) : (
+                    filteredTasks.map(task => {
+                      const due = dueInfo(task, today, tomorrow);
+                      const done = task.status === 'Hoàn thành';
+                      const firstAssignee = task.assigneeList[0];
+                      const isToggling = togglingTaskIds.includes(task.id);
+                      return (
+                        <div
+                          key={task.id}
+                          onClick={() => setOpenTaskId(task.id)}
+                          className="py-3 sm:py-3.5 flex items-center justify-between gap-3 group cursor-pointer hover:bg-slate-50/60 -mx-2 px-2 rounded-lg transition"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={done}
+                              disabled={isToggling}
+                              onClick={event => event.stopPropagation()}
+                              onChange={() => toggleTask(task)}
+                              aria-label={done ? 'Mở lại công việc' : 'Đánh dấu hoàn thành'}
+                              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer accent-blue-600 shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
+                            />
+                            <span className={`text-xs sm:text-sm font-medium transition truncate ${done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                              {task.title}
+                            </span>
+                            {isToggling && (
+                              <span role="status" className="inline-flex shrink-0 items-center gap-1 text-[11px] text-slate-500">
+                                <Spinner className="h-3 w-3" />
+                                Đang lưu...
+                              </span>
+                            )}
+                          </div>
 
-                        <div className="flex items-center gap-3 sm:gap-4 shrink-0 text-right">
-                          <span className={`text-[11px] sm:text-xs font-semibold ${due.type === 'urgent' ? 'text-rose-600' : due.type === 'warning' ? 'text-amber-600' : 'text-slate-400'}`}>
-                            {due.text}
-                          </span>
-                          <span className="hidden sm:inline max-w-28 truncate text-[11px] sm:text-xs text-slate-400">
-                            {task.projectTitle}
-                          </span>
-                          <div
-                            title={task.assignee || 'Chưa giao'}
-                            className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${firstAssignee ? avatarColor(firstAssignee.id) : 'bg-slate-100 text-slate-400'}`}
-                          >
-                            {firstAssignee ? initials(firstAssignee.fullName) : '—'}
+                          <div className="flex items-center gap-3 sm:gap-4 shrink-0 text-right">
+                            <span className={`text-[11px] sm:text-xs font-semibold ${due.type === 'urgent' ? 'text-rose-600' : due.type === 'warning' ? 'text-amber-600' : 'text-slate-400'}`}>
+                              {due.text}
+                            </span>
+                            <span className="hidden sm:inline max-w-28 truncate text-[11px] sm:text-xs text-slate-400">
+                              {task.projectTitle}
+                            </span>
+                            <div
+                              title={task.assignee || 'Chưa giao'}
+                              className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${firstAssignee ? avatarColor(firstAssignee.id) : 'bg-slate-100 text-slate-400'}`}
+                            >
+                              {firstAssignee ? initials(firstAssignee.fullName) : '—'}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
                 <button type="button" onClick={() => onNavigate('tasks')} className="mt-3 min-h-11 text-xs font-semibold text-slate-700 hover:underline">Xem tất cả công việc →</button>
               </div>
@@ -742,19 +991,19 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
               <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-bold text-slate-900">Tiến độ chung</h3>
-                  <span className="text-base font-extrabold text-blue-600">{overallProgress}%</span>
+                  <span className="text-base font-extrabold text-blue-600">{tasksLoaded ? `${overallProgress}%` : '—'}</span>
                 </div>
                 <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-3">
-                  <div className="bg-blue-600 h-full rounded-full" style={{ width: `${overallProgress}%` }} />
+                  <div className="bg-blue-600 h-full rounded-full" style={{ width: `${tasksLoaded ? overallProgress : 0}%` }} />
                 </div>
                 <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                  <span>{doneCount} / {tasks.length} công việc</span>
-                  <span>{activeProjects.length} dự án</span>
+                  <span>{tasksLoaded ? `${doneCount} / ${tasks.length}` : '—'} công việc</span>
+                  <span>{projectsLoaded ? activeProjects.length : '—'} dự án</span>
                 </div>
               </div>
 
               {/* Card 2: Hạn sắp tới */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+              <div aria-busy={!tasksLoaded} className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3.5">
                   <h3 className="text-sm font-bold text-slate-900">Hạn sắp tới</h3>
                   <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -766,37 +1015,69 @@ export function Home({ route, onNavigate, onLogout }: HomeProps) {
                 </div>
 
                 <div className="flex flex-col divide-y divide-slate-100">
-                  {!upcoming.length && <p className="text-xs text-slate-500">Không có hạn chót nào sắp tới.</p>}
-                  {upcoming.map(task => (
-                    <button type="button" key={task.id} onClick={() => setOpenTaskId(task.id)} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-left">
-                      <div className="min-w-0">
-                        <h4 className="truncate text-xs font-semibold text-slate-900 leading-snug">{task.title}</h4>
-                        <p className="truncate text-[11px] text-slate-400 mt-0.5">{task.projectTitle} • {task.priority}</p>
-                      </div>
-                      <span className="shrink-0 text-xs font-semibold text-blue-600">{dueInfo(task).text}</span>
-                    </button>
-                  ))}
+                  {!tasksLoaded ? (
+                    <LoadingState label="Đang tải hạn sắp tới..." className="py-2 text-xs" />
+                  ) : tasksError && !tasks.length ? (
+                    <div className="py-2 space-y-2">
+                      <p role="alert" className="text-xs text-rose-700">{tasksError}</p>
+                      <button
+                        type="button"
+                        onClick={retryTasks}
+                        className="rounded-md border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Thử lại
+                      </button>
+                    </div>
+                  ) : !upcoming.length ? (
+                    <p className="text-xs text-slate-500">Không có hạn chót nào sắp tới.</p>
+                  ) : (
+                    upcoming.map(task => (
+                      <button type="button" key={task.id} onClick={() => setOpenTaskId(task.id)} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-left">
+                        <div className="min-w-0">
+                          <h4 className="truncate text-xs font-semibold text-slate-900 leading-snug">{task.title}</h4>
+                          <p className="truncate text-[11px] text-slate-400 mt-0.5">{task.projectTitle} • {task.priority}</p>
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold text-blue-600">{dueInfo(task, today, tomorrow).text}</span>
+                      </button>
+                    ))
+                  )}
                 </div>
               </div>
 
               {/* Card 3: Hoạt động gần đây (từ thông báo) */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
+              <div aria-busy={!notificationsLoaded} className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
                 <div className="flex items-center justify-between mb-3.5">
                   <h3 className="text-sm font-bold text-slate-900">Hoạt động gần đây</h3>
                   <button type="button" onClick={() => onNavigate('notifications')} className="text-[11px] font-medium text-slate-400 hover:underline">Xem tất cả</button>
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  {!notifications.length && <p className="text-xs text-slate-500">Chưa có hoạt động nào.</p>}
-                  {notifications.slice(0, 4).map(notification => (
-                    <div key={notification.id} className="flex items-start gap-2.5">
-                      <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.read ? 'bg-slate-300' : 'bg-blue-600'}`} />
-                      <div className="text-xs leading-relaxed min-w-0">
-                        <p className="text-slate-700">{notification.title}</p>
-                        <span className="text-[10px] text-slate-400 block mt-0.5">{notification.time}</span>
-                      </div>
+                  {!notificationsLoaded ? (
+                    <LoadingState label="Đang tải hoạt động..." className="py-2 text-xs" />
+                  ) : notificationsError && !notifications.length ? (
+                    <div className="py-2 space-y-2">
+                      <p role="alert" className="text-xs text-rose-700">{notificationsError}</p>
+                      <button
+                        type="button"
+                        onClick={retryNotifications}
+                        className="rounded-md border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Thử lại
+                      </button>
                     </div>
-                  ))}
+                  ) : !notifications.length ? (
+                    <p className="text-xs text-slate-500">Chưa có hoạt động nào.</p>
+                  ) : (
+                    notifications.slice(0, 4).map(notification => (
+                      <div key={notification.id} className="flex items-start gap-2.5">
+                        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.read ? 'bg-slate-300' : 'bg-blue-600'}`} />
+                        <div className="text-xs leading-relaxed min-w-0">
+                          <p className="text-slate-700">{notification.title}</p>
+                          <span className="text-[10px] text-slate-400 block mt-0.5">{notification.time}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

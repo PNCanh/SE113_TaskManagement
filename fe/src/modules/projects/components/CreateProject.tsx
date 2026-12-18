@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Spinner } from '../../../shared/components/LoadingIndicator';
 import { UserSearch } from '../../../shared/components/UserSearch';
 import type { ProjectInput, UserSummary } from '../projects';
 
@@ -20,6 +21,7 @@ export function CreateProject({ onCancel, onCreate }: CreateProjectProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     if (!title.trim()) return setError('Vui lòng nhập tên dự án.');
     if (startDate && endDate && endDate < startDate) return setError('Ngày kết thúc phải sau ngày bắt đầu.');
     setSaving(true);
@@ -50,7 +52,7 @@ export function CreateProject({ onCancel, onCreate }: CreateProjectProps) {
           <p className="mt-1 text-sm text-slate-500">Bạn sẽ là chủ dự án. Có thể thêm thành viên và công việc sau khi tạo.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-5 sm:p-7">
+        <form onSubmit={handleSubmit} aria-busy={saving} className="space-y-5 p-5 sm:p-7">
           {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
 
           <div>
@@ -84,8 +86,17 @@ export function CreateProject({ onCancel, onCreate }: CreateProjectProps) {
           </div>
 
           <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onCancel} className="min-h-11 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">Hủy</button>
-            <button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">{saving ? 'Đang tạo...' : 'Tạo dự án'}</button>
+            <button type="button" disabled={saving} onClick={onCancel} className="min-h-11 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">Hủy</button>
+            <button type="submit" disabled={saving} aria-busy={saving || undefined} className="min-h-11 rounded-lg bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">
+              {saving ? (
+                <span role="status" className="inline-flex items-center justify-center gap-2">
+                  <Spinner className="h-4 w-4" />
+                  <span>Đang tạo...</span>
+                </span>
+              ) : (
+                'Tạo dự án'
+              )}
+            </button>
           </div>
         </form>
       </div>

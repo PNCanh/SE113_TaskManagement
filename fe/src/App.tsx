@@ -1,14 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Login } from './modules/auth/components/Login'
 import { Register } from './modules/auth/components/Register'
 import { ResetPassword } from './modules/auth/components/ResetPassword'
 import { Home } from './modules/dashboard/Home'
 import { authApi, errorMessage, meApi, storeSession } from './shared/api'
 import { clearSession, getSession, updateSessionUser, useSession } from './shared/auth/session'
+import { LoadingState } from './shared/components/LoadingIndicator'
 
 const PROTECTED = ['home', 'projects', 'tasks', 'notifications', 'users', 'settings']
 const readRoute = () => window.location.hash.slice(1) || 'login'
 const isProtected = (route: string) => PROTECTED.includes(route) || route.startsWith('projects/')
+
+function subscribeToRoute(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
+
+function navigate(nextRoute: string, replace = false) {
+  const hash = `#${nextRoute}`
+  if (window.location.hash === hash) return
+  if (replace) {
+    window.history.replaceState(null, '', hash)
+    // replaceState does not fire a hashchange event.
+    window.dispatchEvent(new Event('hashchange'))
+  } else {
+    window.location.hash = hash
+  }
+}
 
 /** Đọc và xóa các tham số BE gắn vào URL sau khi chuyển hướng (Google / email khôi phục). */
 function takeRedirectParams() {
@@ -28,25 +46,13 @@ const redirectParams = takeRedirectParams()
 
 export default function App() {
   const session = useSession()
-  const [route, setRoute] = useState(readRoute)
+  const route = useSyncExternalStore(subscribeToRoute, readRoute)
   const [exchanging, setExchanging] = useState(Boolean(redirectParams.authCode))
   const [authError, setAuthError] = useState<string | null>(redirectParams.authError)
 
   useEffect(() => {
     if (!window.location.hash) window.history.replaceState(null, '', '#login')
-    const syncRoute = () => setRoute(readRoute())
-    window.addEventListener('hashchange', syncRoute)
-    return () => window.removeEventListener('hashchange', syncRoute)
   }, [])
-
-  const navigate = (nextRoute: string, replace = false) => {
-    if (replace) {
-      window.history.replaceState(null, '', `#${nextRoute}`)
-      setRoute(nextRoute)
-    } else if (window.location.hash !== `#${nextRoute}`) {
-      window.location.hash = nextRoute
-    }
-  }
 
   // Đổi auth_code (sau khi đăng nhập Google) lấy session
   useEffect(() => {
@@ -84,12 +90,23 @@ export default function App() {
   }
 
   if (exchanging) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Đang hoàn tất đăng nhập Google...</div>
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4" aria-busy="true">
+        <LoadingState label="Đang hoàn tất đăng nhập Google..." />
+      </main>
+    )
   }
 
   if (isProtected(route)) {
     if (!session) {
-      return <Login onNavigateRegister={() => navigate('register')} onNavigateForgotPassword={() => navigate('forgot-password')} onLoginSuccess={() => navigate(route, true)} />
+      return (
+        <Login
+          initialError={authError}
+          onNavigateRegister={() => { setAuthError(null); navigate('register') }}
+          onNavigateForgotPassword={() => { setAuthError(null); navigate('forgot-password') }}
+          onLoginSuccess={() => navigate(route, true)}
+        />
+      )
     }
     return <Home route={route} onNavigate={navigate} onLogout={logout} />
   }

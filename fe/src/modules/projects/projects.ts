@@ -125,8 +125,8 @@ export function formatDate(value?: string | null) {
 }
 
 /** Ngày hôm nay theo giờ máy, dạng YYYY-MM-DD. */
-export function todayISO(offsetDays = 0) {
-  const date = new Date();
+export function todayISO(offsetDays = 0, referenceDate = new Date()) {
+  const date = new Date(referenceDate);
   date.setDate(date.getDate() + offsetDays);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
