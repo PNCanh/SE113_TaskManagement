@@ -70,6 +70,6 @@ Mở `http://localhost:5173`, đăng ký tài khoản (Supabase sẽ gửi email
 
 ### Cấp quyền admin
 
-Tài khảon admin
+Tài khoản admin
 admin@taskflow.local
 12345678
