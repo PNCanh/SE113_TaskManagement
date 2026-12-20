@@ -1,16 +1,12 @@
-
-> taskflow-test-code@1.0.0 screens
-> playwright test --config e2e/screens.config.ts
-
-[e2e] runId=mxw4uzmg: đã tạo và đăng nhập 8 tài khoản kiểm thử.
+[e2e] runId=mxwe1qjq: đã tạo và đăng nhập 8 tài khoản kiểm thử.
 
 Running 5 tests using 1 worker
 
-  ok 1 [screens] › e2e\screens\screens.spec.ts:31:1 › chuẩn bị dữ liệu demo (20.7s)
+  ok 1 [screens] › e2e\screens\screens.spec.ts:31:1 › chuẩn bị dữ liệu demo (18.1s)
   ok 2 [screens] › e2e\screens\screens.spec.ts:57:1 › màn hình xác thực (2.0s)
-  ok 3 [screens] › e2e\screens\screens.spec.ts:69:1 › màn hình chính và dự án (17.1s)
-  ok 4 [screens] › e2e\screens\screens.spec.ts:87:1 › màn hình công việc và Kanban (11.7s)
-  ok 5 [screens] › e2e\screens\screens.spec.ts:103:1 › màn hình thông báo, cài đặt, quản trị, tìm kiếm (16.2s)
+  ok 3 [screens] › e2e\screens\screens.spec.ts:69:1 › màn hình chính và dự án (16.2s)
+  ok 4 [screens] › e2e\screens\screens.spec.ts:87:1 › màn hình công việc và Kanban (11.8s)
+  ok 5 [screens] › e2e\screens\screens.spec.ts:103:1 › màn hình thông báo, cài đặt, quản trị, tìm kiếm (17.5s)
 [e2e] Đã xóa 8 tài khoản kiểm thử và dự án của họ.
 
-  5 passed (1.5m)
+  5 passed (1.4m)

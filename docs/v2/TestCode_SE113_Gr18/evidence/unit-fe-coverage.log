@@ -2,9 +2,9 @@
  RUN  v5.1.2 D:/UIT/Sem7/SE113.R11(KCPM)/SE113_TaskManagement/docs/v2/TestCode_SE113_Gr18
       Coverage enabled with v8
 
- ❯ unit-fe/projects-helpers.test.ts (42 tests | 1 failed) 13ms
+ ❯ unit-fe/projects-helpers.test.ts (42 tests | 1 failed) 16ms
    ❯ F30 – validateNewPassword(password, confirm) (7)
-     × F30-UTCID07 | B | 73 ký tự / 73 ký tự (vượt giới hạn BE 72) | báo lỗi tối đa 72 ký tự 5ms
+     × F30-UTCID07 | B | 73 ký tự / 73 ký tự (vượt giới hạn BE 72) | báo lỗi tối đa 72 ký tự 7ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
@@ -30,8 +30,8 @@ null
 
  Test Files  1 failed | 2 passed (3)
       Tests  1 failed | 85 passed (86)
-   Start at  00:51:16
-   Duration  1.58s (environment 88%, transform 5%, worker 3%, tests 2%, import 1%)
+   Start at  04:30:03
+   Duration  1.83s (environment 93%, worker 3%, tests 2%, import 2%, transform 1%)
 
 [34m % [39m[2mCoverage report from [22m[33mv8[39m
 -------------------|---------|----------|---------|---------|-------------------

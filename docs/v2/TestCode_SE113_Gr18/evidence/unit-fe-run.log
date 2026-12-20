@@ -2,7 +2,6 @@
  RUN  v5.1.2 D:/UIT/Sem7/SE113.R11(KCPM)/SE113_TaskManagement/docs/v2/TestCode_SE113_Gr18
       Coverage enabled with v8
 
- ✓ unit-fe/syncQueue.test.ts (26 tests) 29ms
  ❯ unit-fe/projects-helpers.test.ts (42 tests | 1 failed) 22ms
    ✓ F25 – deadlineState(task, today) (10)
      ✓ F25-UTCID01 | N | status "Hoàn thành", hạn đã qua | null 3ms
@@ -52,7 +51,8 @@
      ✓ F30-UTCID05 | B | "" / "" | báo lỗi độ dài 0ms
      ✓ F30-UTCID06 | B | 72 ký tự / 72 ký tự | null 0ms
      × F30-UTCID07 | B | 73 ký tự / 73 ký tự (vượt giới hạn BE 72) | báo lỗi tối đa 72 ký tự 8ms
- ✓ unit-fe/client-session.test.ts (18 tests) 43ms
+ ✓ unit-fe/syncQueue.test.ts (26 tests) 30ms
+ ✓ unit-fe/client-session.test.ts (18 tests) 49ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
@@ -78,7 +78,28 @@ null
 
  Test Files  1 failed | 2 passed (3)
       Tests  1 failed | 85 passed (86)
-   Start at  00:15:06
-   Duration  1.73s (environment 92%, worker 3%, tests 2%, import 1%, transform 1%)
+   Start at  04:30:06
+   Duration  1.81s (environment 92%, worker 3%, tests 2%, import 2%, transform 1%)
 
 JSON report written to D:/UIT/Sem7/SE113.R11(KCPM)/SE113_TaskManagement/docs/v2/TestCode_SE113_Gr18/evidence/unit-fe-results.json
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   85.44 |     86.9 |   68.33 |    89.2 |                   
+ modules/tasks     |   85.71 |      100 |   66.66 |   83.33 |                   
+  ...StatusSync.ts |   85.71 |      100 |   66.66 |   83.33 | 10                
+ shared/api        |   91.93 |    91.07 |    90.9 |   93.87 |                   
+  client.ts        |   91.93 |    91.07 |    90.9 |   93.87 | 57,114-115        
+ shared/auth       |   77.41 |     87.5 |   54.54 |   84.61 |                   
+  session.ts       |   77.41 |     87.5 |   54.54 |   84.61 | 71-76             
+ shared/sync       |   80.15 |    76.81 |   57.14 |   85.84 |                   
+  syncQueue.ts     |   80.15 |    76.81 |   57.14 |   85.84 | ...34-236,245-252 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 85.44% ( 223/261 )
+Branches     : 86.9% ( 146/168 )
+Functions    : 68.33% ( 41/60 )
+Lines        : 89.2% ( 190/213 )
+================================================================================

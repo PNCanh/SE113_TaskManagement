@@ -37,7 +37,7 @@ Call log:
         - generic [ref=f1e12]: TaskFlow
         - generic [ref=f1e13]: Quản trị dự án
       - generic [ref=f1e19] [cursor=pointer]:
-        - generic [ref=f1e20]: Không gian của E2E Chủ dự án mxw4ckk6
+        - generic [ref=f1e20]: Không gian của E2E Chủ dự án mxwdmkqb
         - generic [ref=f1e21]: 51 dự án đang hoạt động
       - generic [ref=f1e24]:
         - generic [ref=f1e25]: Không gian làm việc
@@ -62,10 +62,10 @@ Call log:
       - generic [ref=f1e76]:
         - button "Tạo mới" [ref=f1e77] [cursor=pointer]
         - button "Thông báo" [ref=f1e81] [cursor=pointer]
-        - button "ÁM E2E Chủ dự án mxw4ckk6 Thành viên" [ref=f1e87] [cursor=pointer]:
+        - button "ÁM E2E Chủ dự án mxwdmkqb Thành viên" [ref=f1e87] [cursor=pointer]:
           - generic [ref=f1e88]: ÁM
           - generic [ref=f1e89]:
-            - generic [ref=f1e90]: E2E Chủ dự án mxw4ckk6
+            - generic [ref=f1e90]: E2E Chủ dự án mxwdmkqb
             - generic [ref=f1e91]: Thành viên
     - main [ref=f1e94]:
       - region "Bảng Kanban" [ref=f1e95]:
@@ -76,61 +76,61 @@ Call log:
           - generic [ref=f1e100]:
             - generic [ref=f1e101]: Chọn dự án
             - combobox "Chọn dự án" [ref=f1e102]:
-              - option "E2E-Prj-vvow02l2 (đã lưu trữ)" [selected]
-              - option "E2E-Prj-3ljj2qiv"
-              - option "E2E-Prj-ctsu9nmz"
-              - option "E2E-Prj-g8w1kxp8"
-              - option "E2E-Prj-b5bqtyzv"
-              - option "E2E-UI-Prj-9ioy1xb2"
-              - option "E2E-Prj-sc7ew036"
-              - option "E2E-Prj-ilu8ws66"
-              - option "E2E-Prj-xjfb7i7b"
-              - option "E2E-Prj-jjngpd54"
-              - option "E2E-Prj-78lxbn9b"
-              - option "E2E-Prj-2rjsc5ax"
-              - option "E2E-Prj-i6rgrjc2"
-              - option "E2E-Prj-axp9xkfg"
-              - option "E2E-Prj-0rken8qm"
-              - option "E2E-Prj-rp83qbh7"
-              - option "E2E-Prj-2875pf9g"
-              - option "E2E-Prj-bwd1vjli (đã lưu trữ)"
-              - option "E2E-Prj-95ykhc2a"
-              - option "E2E-Prj-ec0hpggg"
-              - option "E2E-Prj-ud500srq"
-              - option "E2E-Prj-inzmxysk"
-              - option "E2E-Prj-kpwb9giz"
-              - option "E2E-Prj-gjp51yf1"
-              - option "E2E-Prj-7mp90lkx"
-              - option "E2E-Prj-rrtspn1c"
-              - option "E2E-Prj-kc9z6stg"
-              - option "E2E-Prj-gxzj162v"
-              - option "E2E-Prj-381u228z"
-              - option "E2E-Prj-kjlaf7k8"
-              - option "E2E-Prj-lfrtkf05"
-              - option "E2E-Prj-qrgn4hs4"
-              - option "E2E-Prj-4emke9rw"
-              - option "E2E-Prj-n757as97"
-              - option "E2E-Prj-3il1xjja"
-              - option "E2E-Prj-0lbiwe7c"
-              - option "E2E-Prj-e1u2pjt8"
-              - option "E2E-Prj-sg5eke0c"
-              - option "E2E-Prj-8nhrhl3d"
-              - option "E2E-Prj-xw2cy3ok"
-              - option "E2E-Prj-wo8sgime"
-              - option "E2E-Prj-ttveiwyo (đã lưu trữ)"
-              - option "E2E-Prj-6zfiln6q (đã lưu trữ)"
-              - option "E2E-Prj-xypjnzzz"
-              - option "E2E-Prj-mxzyn1d0"
-              - option "E2E-Prj-ohn7x6ka"
-              - option "E2E-Prj-ae8z05dl"
-              - option "E2E-Prj-42cilguk"
-              - option "E2E-Prj-kg1ifq8p (sửa)"
-              - option "E2E-Prj-xe1mynf1"
-              - option "E2E-Prj-smdgo3ut"
-              - option "E2E-Prj-cifivlgq"
-              - option "E2E-Prj-q29dhfq0"
-              - option "E2E-Prj-xbdztpah"
-              - option "E2E-Prj-9a3gf5ap"
+              - option "E2E-Prj-t2sb5cd8 (đã lưu trữ)" [selected]
+              - option "E2E-Prj-2mulwwqj"
+              - option "E2E-Prj-i7x5z16k"
+              - option "E2E-Prj-s8ingwt3"
+              - option "E2E-Prj-ia68pfmp"
+              - option "E2E-UI-Prj-20g3b09y"
+              - option "E2E-Prj-4l8gapb0"
+              - option "E2E-Prj-514r3k9k"
+              - option "E2E-Prj-brlkl973"
+              - option "E2E-Prj-0yoripvt"
+              - option "E2E-Prj-jq9yzoei"
+              - option "E2E-Prj-cpxmglr2"
+              - option "E2E-Prj-ta8em0zp"
+              - option "E2E-Prj-r7c9qoi9"
+              - option "E2E-Prj-c9g4p3ss"
+              - option "E2E-Prj-4c8r7zha"
+              - option "E2E-Prj-6dkq7od7"
+              - option "E2E-Prj-mwuy7tfc (đã lưu trữ)"
+              - option "E2E-Prj-ik62onta"
+              - option "E2E-Prj-glvnxyip"
+              - option "E2E-Prj-ell5sv2r"
+              - option "E2E-Prj-bh151b1l"
+              - option "E2E-Prj-lr42akt9"
+              - option "E2E-Prj-os4s006n"
+              - option "E2E-Prj-tcmkaq1g"
+              - option "E2E-Prj-uf6tqzx2"
+              - option "E2E-Prj-y8bawqkv"
+              - option "E2E-Prj-ax1bk4df"
+              - option "E2E-Prj-qxxwcx72"
+              - option "E2E-Prj-k1ixqzqm"
+              - option "E2E-Prj-nvlcg70y"
+              - option "E2E-Prj-gzmvpfyy"
+              - option "E2E-Prj-3wo15ois"
+              - option "E2E-Prj-6ggd7c29"
+              - option "E2E-Prj-ir9l3nd3"
+              - option "E2E-Prj-qz80s7zi"
+              - option "E2E-Prj-02qzit9y"
+              - option "E2E-Prj-5gnnt92u"
+              - option "E2E-Prj-ms624y11"
+              - option "E2E-Prj-e1wubiop"
+              - option "E2E-Prj-eljaxr08"
+              - option "E2E-Prj-e0ayudb3 (đã lưu trữ)"
+              - option "E2E-Prj-uyiiudpj (đã lưu trữ)"
+              - option "E2E-Prj-ta1825yo"
+              - option "E2E-Prj-of8cgevg"
+              - option "E2E-Prj-rk4ijiaz"
+              - option "E2E-Prj-5koh7q6d"
+              - option "E2E-Prj-ha2m0t9h"
+              - option "E2E-Prj-8mjhvab7 (sửa)"
+              - option "E2E-Prj-v1s8dpc7"
+              - option "E2E-Prj-bxhumizq"
+              - option "E2E-Prj-vycdqyqy"
+              - option "E2E-Prj-ath9a2p4"
+              - option "E2E-Prj-zg6ebt3d"
+              - option "E2E-Prj-t5q2dgtv"
             - button "Chi tiết dự án" [ref=f1e103] [cursor=pointer]
             - button "+ Tạo công việc" [disabled] [ref=f1e104]
         - paragraph [ref=f1e105]: Dự án đã được lưu trữ — bảng chỉ cho phép xem.
@@ -162,7 +162,7 @@ Call log:
               - generic [ref=f1e129]: "1"
             - article [ref=f1e131]:
               - button [active] [ref=f1e132] [cursor=pointer]:
-                - paragraph [ref=f1e133]: E2E-UI-Arch-nc9ww3u9
+                - paragraph [ref=f1e133]: E2E-UI-Arch-nzwqiiu1
               - generic [ref=f1e134]:
                 - generic [ref=f1e135]: Trung bình
                 - generic [ref=f1e136]: ☑ 0/1
@@ -186,38 +186,48 @@ Call log:
           - generic [ref=f1e162]:
             - generic [ref=f1e163]:
               - generic [ref=f1e164]:
-                - paragraph [ref=f1e165]: E2E-Prj-vvow02l2
-                - heading "E2E-UI-Arch-nc9ww3u9" [level=2] [ref=f1e166]
+                - paragraph [ref=f1e165]: E2E-Prj-t2sb5cd8
+                - heading "E2E-UI-Arch-nzwqiiu1" [level=2] [ref=f1e166]
               - button "Đóng" [ref=f1e167] [cursor=pointer]
             - generic [ref=f1e168]:
-              - paragraph [ref=f1e169]: "Trạng thái: Cần làm"
-              - paragraph [ref=f1e170]: "Ưu tiên: Trung bình"
-              - paragraph [ref=f1e171]: "Hạn: —"
-              - paragraph [ref=f1e172]: "Người tạo: E2E Chủ dự án mxw4ckk6"
-              - paragraph [ref=f1e173]: "Phụ trách: Chưa giao"
-              - paragraph [ref=f1e174]: "Feature flag: Không gắn"
-            - paragraph [ref=f1e175]: Chưa có mô tả.
-            - generic [ref=f1e176]:
-              - generic [ref=f1e177]: "Chuyển trạng thái:"
-              - combobox [ref=f1e178]:
+              - paragraph [ref=f1e169]:
+                - generic [ref=f1e170]: "Trạng thái:"
+                - text: Cần làm
+              - paragraph [ref=f1e171]:
+                - generic [ref=f1e172]: "Ưu tiên:"
+                - text: Trung bình
+              - paragraph [ref=f1e173]: "Hạn: —"
+              - paragraph [ref=f1e174]:
+                - generic [ref=f1e175]: "Người tạo:"
+                - text: E2E Chủ dự án mxwdmkqb
+              - paragraph [ref=f1e176]:
+                - generic [ref=f1e177]: "Phụ trách:"
+                - text: Chưa giao
+              - paragraph [ref=f1e178]:
+                - generic [ref=f1e179]: "Title flag:"
+                - text: Không gắn
+            - paragraph [ref=f1e180]: Chưa có mô tả.
+            - generic [ref=f1e181]:
+              - generic [ref=f1e182]: "Chuyển trạng thái:"
+              - combobox [ref=f1e183]:
                 - option "Cần làm" [selected]
                 - option "Đang làm"
                 - option "Bị chặn"
                 - option "Hoàn thành"
-            - generic [ref=f1e179]:
-              - heading "Checklist (0/1)" [level=3] [ref=f1e180]
-              - list [ref=f1e181]:
-                - listitem [ref=f1e182]:
-                  - generic [ref=f1e183]:
-                    - checkbox "A" [ref=f1e184]
-                    - generic [ref=f1e185]: A
-                  - button "Xóa" [ref=f1e186] [cursor=pointer]
-              - generic [ref=f1e187]:
-                - textbox "Thêm công việc con..." [ref=f1e188]
-                - button "Thêm" [ref=f1e189] [cursor=pointer]
-            - generic [ref=f1e190]:
-              - button "Xóa công việc" [ref=f1e191] [cursor=pointer]
-              - button "Sửa công việc" [ref=f1e192] [cursor=pointer]
+            - generic [ref=f1e184]:
+              - heading "Checklist (0/1)" [level=3] [ref=f1e185]
+              - list [ref=f1e186]:
+                - listitem [ref=f1e187]:
+                  - generic [ref=f1e188]:
+                    - checkbox "A" [ref=f1e189]
+                    - generic [ref=f1e190]: A
+                  - button "Xóa" [ref=f1e191] [cursor=pointer]
+              - generic [ref=f1e192]:
+                - textbox "Thêm công việc con..." [ref=f1e193]
+                - button "Thêm" [ref=f1e194] [cursor=pointer]
+            - generic [ref=f1e195]:
+              - button "Xóa công việc" [ref=f1e196] [cursor=pointer]
+              - button "Sửa công việc" [ref=f1e197] [cursor=pointer]
 ```
 
 # Test source
@@ -282,16 +292,16 @@ Call log:
   189 |     await expect(page.getByRole('button', { name: '+ Tạo công việc' })).toHaveCount(0);
   190 |   });
   191 | 
-  192 |   test('UI-PRJ-05 | Feature flag: quản lý thêm flag mới trong trang dự án', async ({ page, request }) => {
+  192 |   test('UI-PRJ-05 | Title flag: quản lý thêm flag mới trong trang dự án', async ({ page, request }) => {
   193 |     const P = await makeProject(request);
   194 |     const name = `E2E-UI-Flag-${rand()}`;
   195 |     await openAs(page, 'owner', `projects/${P.id}`);
-  196 |     const input = page.getByLabel('Tên feature flag');
+  196 |     const input = page.getByLabel('Tên title flag');
   197 |     await input.fill(name);
   198 |     await page.locator('form').filter({ has: input }).getByRole('button', { name: 'Thêm' }).click();
   199 |     await expect(page.getByText(name).first()).toBeVisible();
   200 | 
-  201 |     const flags = await call(request, 'GET', `/api/projects/${P.id}/feature-flags`, { as: 'owner' });
+  201 |     const flags = await call(request, 'GET', `/api/projects/${P.id}/title-flags`, { as: 'owner' });
   202 |     expect(flags.body.data.map((f: { name: string }) => f.name)).toContain(name);
   203 |   });
   204 | 
@@ -314,7 +324,7 @@ Call log:
   221 |       .toEqual([expect.objectContaining({ content: 'Mục A', isDone: true })]);
   222 |   });
   223 | 
-  224 |   // DEF-S-02: dự án đã lưu trữ vẫn trả permissions.canEdit = true nên modal hiện nút sửa (kết quả mong đợi: Fail).
+  224 |   // DEF-S-01: dự án đã lưu trữ vẫn trả permissions.canEdit = true nên modal hiện nút sửa (kết quả mong đợi: Fail).
   225 |   test('UI-PRJ-07 | Dự án đã lưu trữ: chi tiết công việc không cho sửa (chỉ xem)', async ({ page, request }) => {
   226 |     const P = await makeProject(request);
   227 |     const t = await makeTask(request, P.id, { title: `E2E-UI-Arch-${rand()}`, todos: ['A'] });
@@ -412,7 +422,7 @@ Call log:
   318 |     await expect.poll(async () => (await call(request, 'GET', `/api/tasks/${t.id}`, { as: 'owner' })).body.data.statusCode).toBe('done');
   319 |   });
   320 | 
-  321 |   // DEF-S-09: trang Công việc hiện nút 'Hoàn thành/Mở lại' cho viewer (kết quả mong đợi: Fail).
+  321 |   // DEF-S-07: trang Công việc hiện nút 'Hoàn thành/Mở lại' cho viewer (kết quả mong đợi: Fail).
   322 |   test("UI-TSK-03 | Viewer không được thấy nút 'Hoàn thành/Mở lại' trên việc chỉ được xem", async ({ page, request }) => {
   323 |     const P = await makeProject(request, { viewer: 'viewer' });
   324 |     const t = await makeTask(request, P.id, { title: `E2E-UI-RO-${rand()}` });

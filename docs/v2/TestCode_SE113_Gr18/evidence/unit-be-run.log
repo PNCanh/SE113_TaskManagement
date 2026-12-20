@@ -1,3 +1,21 @@
+FAIL unit-be/middleware.test.js
+  ● F19 – errorHandler / notFoundHandler › F19-UTCID07 | B | body JSON lớn hơn 1 MB | 413 Payload Too Large (không phải 500)
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 413
+    Received: 500
+
+    [0m [90m 177 |[39m         [36mconst[39m big [33m=[39m [33mJSON[39m[33m.[39mstringify({ email[33m:[39m [32m"a@b.c"[39m[33m,[39m password[33m:[39m [32m"x"[39m[33m.[39mrepeat([35m1.1[39m [33m*[39m [35m1024[39m [33m*[39m [35m1024[39m) })[33m;[39m
+     [90m 178 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m request(app)[33m.[39mpost([32m"/api/auth/login"[39m)[33m.[39m[36mset[39m([32m"Content-Type"[39m[33m,[39m [32m"application/json"[39m)[33m.[39msend(big)[33m;[39m
+    [31m[1m>[22m[39m[90m 179 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m413[39m)[33m;[39m
+     [90m     |[39m                            [31m[1m^[22m[39m
+     [90m 180 |[39m     })[33m;[39m
+     [90m 181 |[39m     test([32m"F19-UTCID08 | A | gọi API cần đăng nhập không kèm token | 401 UNAUTHORIZED"[39m[33m,[39m [36masync[39m () [33m=>[39m {
+     [90m 182 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m request(app)[33m.[39m[36mget[39m([32m"/api/me"[39m)[33m;[39m[0m
+
+      at Object.toBe (D:\UIT\Sem7\SE113.R11(KCPM)../../../../SE113_TaskManagement/docs/v2/TestCode_SE113_Gr18/unit-be/middleware.test.js:179:28)
+
 FAIL unit-be/validate.test.js
   ● F05 – requireEmail(value, field) › F05-UTCID07 | A | value = "a@b@example.com" (2 ký tự @) | throw 400
 
@@ -61,24 +79,6 @@ FAIL unit-be/validate.test.js
 
       at Object.toBe (D:\UIT\Sem7\SE113.R11(KCPM)../../../../SE113_TaskManagement/docs/v2/TestCode_SE113_Gr18/unit-be/validate.test.js:189:57)
 
-FAIL unit-be/middleware.test.js
-  ● F19 – errorHandler / notFoundHandler › F19-UTCID07 | B | body JSON lớn hơn 1 MB | 413 Payload Too Large (không phải 500)
-
-    expect(received).toBe(expected) // Object.is equality
-
-    Expected: 413
-    Received: 500
-
-    [0m [90m 177 |[39m         [36mconst[39m big [33m=[39m [33mJSON[39m[33m.[39mstringify({ email[33m:[39m [32m"a@b.c"[39m[33m,[39m password[33m:[39m [32m"x"[39m[33m.[39mrepeat([35m1.1[39m [33m*[39m [35m1024[39m [33m*[39m [35m1024[39m) })[33m;[39m
-     [90m 178 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m request(app)[33m.[39mpost([32m"/api/auth/login"[39m)[33m.[39m[36mset[39m([32m"Content-Type"[39m[33m,[39m [32m"application/json"[39m)[33m.[39msend(big)[33m;[39m
-    [31m[1m>[22m[39m[90m 179 |[39m         expect(res[33m.[39mstatus)[33m.[39mtoBe([35m413[39m)[33m;[39m
-     [90m     |[39m                            [31m[1m^[22m[39m
-     [90m 180 |[39m     })[33m;[39m
-     [90m 181 |[39m     test([32m"F19-UTCID08 | A | gọi API cần đăng nhập không kèm token | 401 UNAUTHORIZED"[39m[33m,[39m [36masync[39m () [33m=>[39m {
-     [90m 182 |[39m         [36mconst[39m res [33m=[39m [36mawait[39m request(app)[33m.[39m[36mget[39m([32m"/api/me"[39m)[33m;[39m[0m
-
-      at Object.toBe (D:\UIT\Sem7\SE113.R11(KCPM)../../../../SE113_TaskManagement/docs/v2/TestCode_SE113_Gr18/unit-be/middleware.test.js:179:28)
-
 --------------------------|---------|----------|---------|---------|--------------------------------------------------------------------------------------------------------------------
 File                      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                                                                                  
 --------------------------|---------|----------|---------|---------|--------------------------------------------------------------------------------------------------------------------
@@ -89,12 +89,12 @@ All files                 |   60.76 |    92.28 |   80.51 |   60.76 |
  routes                   |   41.31 |    86.08 |   36.84 |   41.31 |                                                                                                                    
   admin.routes.js         |   51.07 |    72.72 |     100 |   51.07 | 21,26-38,43,48-89,126-136                                                                                          
   auth.routes.js          |   23.77 |      100 |       0 |   23.77 | 13-19,22-31,34-38,41-50,52-60,62-81,85-114,119-125,130-133,138-141,146-159,164-184,189-192,197-208,214-231,236-262 
-  featureFlags.routes.js  |   68.03 |    95.65 |   66.66 |   68.03 | 17-23,27-31,36-37,86,91-104,110-119                                                                                
   me.routes.js            |   45.94 |      100 |     100 |   45.94 | 11,16-34                                                                                                           
   notifications.routes.js |   39.17 |      100 |       0 |   39.17 | 16-23,25-33,37-52,57-58,63-70,75-87,92-94                                                                          
   projects.routes.js      |   48.83 |    88.09 |   66.66 |   48.83 | 39-47,53-69,82-84,91-97,103-119,144-152,158-161,168-169,174-188,193-209,214-232,239-247,252-255                    
   search.routes.js        |   20.28 |      100 |     100 |   20.28 | 12-66                                                                                                              
   tasks.routes.js         |   40.24 |    94.11 |   33.33 |   40.24 | 11-14,26-83,88-89,94-109,114-118,125-132,157-161                                                                   
+  titleFlags.routes.js    |   68.03 |    95.65 |   66.66 |   68.03 | 17-23,27-31,36-37,86,91-104,110-119                                                                                
   users.routes.js         |   34.28 |      100 |     100 |   34.28 | 10-32                                                                                                              
  services                 |   81.52 |    95.91 |      85 |   81.52 |                                                                                                                    
   authFlowStore.js        |   94.73 |      100 |     100 |   94.73 | 52-54                                                                                                              
@@ -109,6 +109,6 @@ All files                 |   60.76 |    92.28 |   80.51 |   60.76 |
 Test Suites: 2 failed, 4 passed, 6 total
 Tests:       5 failed, 223 passed, 228 total
 Snapshots:   0 total
-Time:        2.927 s
+Time:        3.555 s
 Ran all test suites.
 Test results written to: evidence\unit-be-results.json
