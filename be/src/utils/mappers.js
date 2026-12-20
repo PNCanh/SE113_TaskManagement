@@ -123,13 +123,13 @@ function toTask(row) {
         createdBy: row.creator?.full_name ?? undefined,
         todos,
         // Chỉ trả tên + trạng thái, không trả key (key chỉ dùng trong CSDL / tích hợp)
-        featureFlagId: row.feature_flag_id ?? null,
-        featureFlag: row.feature_flag
+        titleFlagId: row.title_flag_id ?? null,
+        titleFlag: row.title_flag
             ? {
-                  id: row.feature_flag.id,
-                  name: row.feature_flag.name,
-                  enabled: row.feature_flag.enabled,
-                  deleted: Boolean(row.feature_flag.deleted_at),
+                  id: row.title_flag.id,
+                  name: row.title_flag.name,
+                  enabled: row.title_flag.enabled,
+                  deleted: Boolean(row.title_flag.deleted_at),
               }
             : null,
         createdAt: row.created_at,
@@ -165,7 +165,7 @@ function toNotification(row) {
     };
 }
 
-function toFeatureFlag(row) {
+function toTitleFlag(row) {
     return {
         id: row.id,
         projectId: row.project_id,
@@ -194,5 +194,5 @@ module.exports = {
     toTask,
     toTodo,
     toNotification,
-    toFeatureFlag,
+    toTitleFlag,
 };

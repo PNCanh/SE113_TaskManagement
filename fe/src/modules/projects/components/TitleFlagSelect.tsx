@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { errorMessage, flagsApi } from "../../../shared/api";
-import type { FeatureFlag, TaskFeatureFlag } from "../projects";
+import type { TitleFlag, TaskTitleFlag } from "../projects";
 
-interface FeatureFlagSelectProps {
+interface TitleFlagSelectProps {
     id?: string;
     projectId: string;
     /** id flag đang chọn, '' = không gắn flag */
     value: string;
     onChange: (flagId: string) => void;
     /** Flag task đang gắn sẵn: vẫn giữ được dù flag đã bị tắt hoặc đã xóa. */
-    currentFlag?: TaskFeatureFlag | null;
+    currentFlag?: TaskTitleFlag | null;
     /** Đổi giá trị để tải lại danh sách flag (vd: sau khi bật/tắt flag). */
     reloadKey?: number;
     disabled?: boolean;
@@ -17,11 +17,11 @@ interface FeatureFlagSelectProps {
 }
 
 /**
- * Chọn feature flag của dự án cho công việc. Chỉ hiển thị tên flag (không hiển thị key).
+ * Chọn title flag của dự án cho công việc. Chỉ hiển thị tên flag (không hiển thị key).
  * Flag đang tắt vẫn được liệt kê nhưng không chọn được; flag đã xóa không được liệt kê
  * (trừ flag task đang gắn sẵn).
  */
-export function FeatureFlagSelect({
+export function TitleFlagSelect({
     id,
     projectId,
     value,
@@ -30,10 +30,10 @@ export function FeatureFlagSelect({
     reloadKey = 0,
     disabled,
     className,
-}: FeatureFlagSelectProps) {
+}: TitleFlagSelectProps) {
     const [result, setResult] = useState<{
         projectId: string;
-        flags: FeatureFlag[];
+        flags: TitleFlag[];
         error: string;
     } | null>(null);
     const [retry, setRetry] = useState(0);
@@ -62,7 +62,7 @@ export function FeatureFlagSelect({
     const currentFlagId = currentFlag?.id ?? null;
     const listed = current?.flags ?? [];
     // Flag đang gắn đã bị xóa -> không có trong danh sách, thêm vào để giữ được lựa chọn
-    const flags: Pick<FeatureFlag, "id" | "name" | "enabled">[] =
+    const flags: Pick<TitleFlag, "id" | "name" | "enabled">[] =
         currentFlag &&
         current &&
         !listed.some((flag) => flag.id === currentFlag.id)
@@ -133,14 +133,14 @@ export function FeatureFlagSelect({
 }
 
 /**
- * Tag feature flag trên công việc: chỉ hiện tên.
+ * Tag title flag trên công việc: chỉ hiện tên.
  * Flag đang tắt: hiển thị mờ. Flag đã xóa: hiển thị mờ và gạch ngang.
  */
-export function FeatureFlagBadge({
+export function TitleFlagBadge({
     flag,
     className = "",
 }: {
-    flag: TaskFeatureFlag | null | undefined;
+    flag: TaskTitleFlag | null | undefined;
     className?: string;
 }) {
     if (!flag) return null;

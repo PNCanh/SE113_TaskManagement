@@ -1,5 +1,5 @@
 -- =============================================================================
--- Task Management: reset schema
+-- Task Management: reset schema (file migration duy nhất, đầy đủ toàn bộ schema)
 --
 -- CẢNH BÁO: migration này XÓA TOÀN BỘ table / view / function / enum hiện có
 -- trong schema `public` (trừ đối tượng thuộc extension) rồi tạo lại từ đầu.
@@ -137,6 +137,25 @@ create table public.project_members (
 );
 create index project_members_user_idx on public.project_members (user_id);
 
+-- Title flag của dự án. Xóa qua API là xóa mềm (deleted_at): flag ẩn khỏi danh sách
+-- nhưng công việc vẫn giữ liên kết để hiển thị tag flag đã xóa.
+create table public.project_title_flags (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  key text not null check (key ~ '^[a-z0-9][a-z0-9_.-]{0,99}$'),
+  name text not null default '',
+  description text not null default '',
+  enabled boolean not null default false,
+  created_by uuid references public.profiles (id) on delete set null,
+  updated_by uuid references public.profiles (id) on delete set null,
+  deleted_at timestamptz,
+  deleted_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (project_id, key),
+  constraint project_title_flags_id_project_key unique (id, project_id)
+);
+
 create table public.tasks (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects (id) on delete cascade,
@@ -149,10 +168,19 @@ create table public.tasks (
   created_by uuid references public.profiles (id) on delete set null,
   updated_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- Một công việc có tối đa một title flag, và flag phải thuộc cùng dự án với công việc
+  -- (khóa ngoại kép). Chỉ khi flag bị xóa cứng (vd: xóa cả dự án) thì gỡ liên kết,
+  -- không xóa công việc. Chặn chọn flag đang tắt / đã xóa khi tạo công việc kiểm tra ở API.
+  title_flag_id uuid,
+  constraint tasks_title_flag_fkey
+    foreign key (title_flag_id, project_id)
+    references public.project_title_flags (id, project_id)
+    on delete set null (title_flag_id)
 );
 create index tasks_project_idx on public.tasks (project_id);
 create index tasks_due_open_idx on public.tasks (due_date) where status <> 'done';
+create index tasks_title_flag_idx on public.tasks (title_flag_id) where title_flag_id is not null;
 
 create table public.task_assignees (
   task_id uuid not null references public.tasks (id) on delete cascade,
@@ -190,20 +218,6 @@ create table public.notifications (
 create index notifications_user_idx on public.notifications (user_id, created_at desc);
 create index notifications_task_idx on public.notifications (task_id);
 create index notifications_project_idx on public.notifications (project_id);
-
-create table public.project_feature_flags (
-  id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects (id) on delete cascade,
-  key text not null check (key ~ '^[a-z0-9][a-z0-9_.-]{0,99}$'),
-  name text not null default '',
-  description text not null default '',
-  enabled boolean not null default false,
-  created_by uuid references public.profiles (id) on delete set null,
-  updated_by uuid references public.profiles (id) on delete set null,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (project_id, key)
-);
 
 -- -----------------------------------------------------------------------------
 -- 3. Helper (schema private, không expose qua Data API)
@@ -275,7 +289,7 @@ create trigger tasks_set_updated_at before update on public.tasks
   for each row execute function app_private.set_updated_at();
 create trigger task_todos_set_updated_at before update on public.task_todos
   for each row execute function app_private.set_updated_at();
-create trigger feature_flags_set_updated_at before update on public.project_feature_flags
+create trigger title_flags_set_updated_at before update on public.project_title_flags
   for each row execute function app_private.set_updated_at();
 
 -- Tạo profile khi có user mới (đăng ký email hoặc Google)
@@ -586,7 +600,7 @@ grant select, insert, update, delete on public.tasks to authenticated;
 grant select, insert, update, delete on public.task_assignees to authenticated;
 grant select, insert, update, delete on public.task_todos to authenticated;
 grant select, update, delete on public.notifications to authenticated;
-grant select, insert, update, delete on public.project_feature_flags to authenticated;
+grant select, insert, update, delete on public.project_title_flags to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.projects enable row level security;
@@ -595,7 +609,7 @@ alter table public.tasks enable row level security;
 alter table public.task_assignees enable row level security;
 alter table public.task_todos enable row level security;
 alter table public.notifications enable row level security;
-alter table public.project_feature_flags enable row level security;
+alter table public.project_title_flags enable row level security;
 
 -- profiles: mọi user đang hoạt động xem được (để tìm & thêm thành viên)
 create policy profiles_select on public.profiles for select to authenticated
@@ -671,15 +685,15 @@ create policy notifications_update on public.notifications for update to authent
 create policy notifications_delete on public.notifications for delete to authenticated
   using (user_id = auth.uid());
 
--- feature flags: thành viên xem; owner/admin/member sửa; owner/admin tạo/xóa
-create policy feature_flags_select on public.project_feature_flags for select to authenticated
+-- title flags: thành viên xem; owner/admin/member sửa; owner/admin tạo/xóa
+create policy title_flags_select on public.project_title_flags for select to authenticated
   using (app_private.can_view_project(project_id));
-create policy feature_flags_insert on public.project_feature_flags for insert to authenticated
+create policy title_flags_insert on public.project_title_flags for insert to authenticated
   with check (app_private.can_manage_project(project_id));
-create policy feature_flags_update on public.project_feature_flags for update to authenticated
+create policy title_flags_update on public.project_title_flags for update to authenticated
   using (app_private.can_edit_project_content(project_id))
   with check (app_private.can_edit_project_content(project_id));
-create policy feature_flags_delete on public.project_feature_flags for delete to authenticated
+create policy title_flags_delete on public.project_title_flags for delete to authenticated
   using (app_private.can_manage_project(project_id));
 
 -- -----------------------------------------------------------------------------

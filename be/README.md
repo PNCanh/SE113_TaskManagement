@@ -41,10 +41,10 @@ Ngày dùng dạng `YYYY-MM-DD`.
 
 | Thao tác | owner | admin | member | viewer |
 |---|:-:|:-:|:-:|:-:|
-| Xem project, task, thành viên, feature flag | ✓ | ✓ | ✓ | ✓ |
-| Tạo / sửa task, checklist; bật/tắt, sửa feature flag | ✓ | ✓ | ✓ | |
+| Xem project, task, thành viên, title flag | ✓ | ✓ | ✓ | ✓ |
+| Tạo / sửa task, checklist; bật/tắt, sửa title flag | ✓ | ✓ | ✓ | |
 | Xóa task | ✓ | ✓ | task mình tạo | |
-| Sửa / lưu trữ project, quản lý thành viên, tạo/xóa feature flag | ✓ | ✓ | | |
+| Sửa / lưu trữ project, quản lý thành viên, tạo/xóa title flag | ✓ | ✓ | | |
 | Xóa project | ✓ | | | |
 
 Admin hệ thống (`system_role = admin`) có toàn quyền trên mọi project.
@@ -97,26 +97,26 @@ Luồng quên mật khẩu: `POST /forgot-password` → người dùng bấm lin
 | PATCH | `/:projectId/members/:userId` | `role` |
 | DELETE | `/:projectId/members/:userId` | Quản lý xóa người khác, hoặc tự rời dự án |
 | GET | `/:projectId/tasks` | |
-| POST | `/:projectId/tasks` | `title, description?, status?, priority?, dueDate?, assigneeIds?: [userId\|email], todos?: [string], featureFlagId?` (flag phải thuộc dự án và đang bật) |
+| POST | `/:projectId/tasks` | `title, description?, status?, priority?, dueDate?, assigneeIds?: [userId\|email], todos?: [string], titleFlagId?` (flag phải thuộc dự án và đang bật) |
 
 ### Task — `/api/tasks` 🔒
 | Method | Path | Body / Query |
 |---|---|---|
 | GET | `/` | `?projectId=&status=&priority=&assigneeId=&mine=true&due=overdue\|today\|upcoming&q=&sort=due\|priority\|status\|created&page=&pageSize=&includeArchived=true` |
 | GET | `/:taskId` | Chi tiết + `permissions` |
-| PATCH | `/:taskId` | `title?, description?, status?, priority?, dueDate?, assigneeIds?, featureFlagId?` (null = gỡ flag; chỉ chọn mới flag đang bật, flag đã gắn sẵn thì giữ được dù đã tắt / đã xóa) |
+| PATCH | `/:taskId` | `title?, description?, status?, priority?, dueDate?, assigneeIds?, titleFlagId?` (null = gỡ flag; chỉ chọn mới flag đang bật, flag đã gắn sẵn thì giữ được dù đã tắt / đã xóa) |
 | DELETE | `/:taskId` | |
 | POST | `/:taskId/todos` | `content` |
 | PATCH | `/:taskId/todos/:todoId` | `content?, isDone?, position?` |
 | DELETE | `/:taskId/todos/:todoId` | |
 
-### Feature flag — `/api/projects/:projectId/feature-flags` 🔒
+### Title flag — `/api/projects/:projectId/title-flags` 🔒
 | Method | Path | Body |
 |---|---|---|
 | GET | `/` , `/:flag` | `:flag` là id hoặc key |
 | POST | `/` | `name, description?, enabled?, key?` (key không hiển thị trên UI; bỏ trống thì tự sinh từ name) |
 | PATCH | `/:flag` | `enabled?, name?, description?` |
-| DELETE | `/:flag` | Xóa mềm: flag ẩn khỏi danh sách, công việc đang gắn flag vẫn giữ nguyên (`featureFlag.deleted = true`) |
+| DELETE | `/:flag` | Xóa mềm: flag ẩn khỏi danh sách, công việc đang gắn flag vẫn giữ nguyên (`titleFlag.deleted = true`) |
 
 ### Thông báo — `/api/notifications` 🔒
 | Method | Path | Ghi chú |

@@ -23,7 +23,7 @@ app.use("/api/me", requireAuth, require("./routes/me.routes"));
 app.use("/api/users", requireAuth, require("./routes/users.routes"));
 app.use("/api/search", requireAuth, require("./routes/search.routes"));
 app.use("/api/admin", requireAuth, requireAdmin, require("./routes/admin.routes"));
-app.use("/api/projects/:projectId/feature-flags", requireAuth, require("./routes/featureFlags.routes"));
+app.use("/api/projects/:projectId/title-flags", requireAuth, require("./routes/titleFlags.routes"));
 app.use("/api/projects", requireAuth, require("./routes/projects.routes"));
 app.use("/api/tasks", requireAuth, require("./routes/tasks.routes"));
 app.use("/api/notifications", requireAuth, require("./routes/notifications.routes"));

@@ -1,4 +1,4 @@
-import type { FeatureFlag, Project, ProjectDetailData, ProjectInput, ProjectMember, ProjectRole, ProjectTask, TaskInput, TodoItem, UserSummary } from '../../modules/projects/projects';
+import type { TitleFlag, Project, ProjectDetailData, ProjectInput, ProjectMember, ProjectRole, ProjectTask, TaskInput, TodoItem, UserSummary } from '../../modules/projects/projects';
 import type { SessionTokens, SessionUser } from '../auth/session';
 import { API_URL, request, requestRaw, type Paged } from './client';
 
@@ -112,12 +112,12 @@ export const tasksApi = {
 };
 
 export const flagsApi = {
-  list: (projectId: string) => request<FeatureFlag[]>(`/api/projects/${projectId}/feature-flags`),
+  list: (projectId: string) => request<TitleFlag[]>(`/api/projects/${projectId}/title-flags`),
   create: (projectId: string, body: { name: string; description?: string; enabled?: boolean }) =>
-    request<FeatureFlag>(`/api/projects/${projectId}/feature-flags`, json('POST', body)),
-  update: (projectId: string, id: string, body: Partial<Pick<FeatureFlag, 'enabled' | 'name' | 'description'>>) =>
-    request<FeatureFlag>(`/api/projects/${projectId}/feature-flags/${id}`, json('PATCH', body)),
-  remove: (projectId: string, id: string) => request<void>(`/api/projects/${projectId}/feature-flags/${id}`, json('DELETE')),
+    request<TitleFlag>(`/api/projects/${projectId}/title-flags`, json('POST', body)),
+  update: (projectId: string, id: string, body: Partial<Pick<TitleFlag, 'enabled' | 'name' | 'description'>>) =>
+    request<TitleFlag>(`/api/projects/${projectId}/title-flags/${id}`, json('PATCH', body)),
+  remove: (projectId: string, id: string) => request<void>(`/api/projects/${projectId}/title-flags/${id}`, json('DELETE')),
 };
 
 export const notificationsApi = {

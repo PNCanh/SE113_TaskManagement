@@ -11,9 +11,9 @@ import {
     Spinner,
 } from "../../../shared/components/LoadingIndicator";
 import {
-    FeatureFlagBadge,
-    FeatureFlagSelect,
-} from "../../projects/components/FeatureFlagSelect";
+    TitleFlagBadge,
+    TitleFlagSelect,
+} from "../../projects/components/TitleFlagSelect";
 import {
     formatDate,
     STATUS_STYLES,
@@ -30,7 +30,7 @@ interface TaskDetailModalProps {
     onClose: () => void;
     /** Gọi sau mỗi thay đổi để màn hình cha tải lại dữ liệu. */
     onChanged: (message?: string) => void;
-    /** Tăng khi danh sách feature flag thay đổi để tải lại ô chọn flag. */
+    /** Tăng khi danh sách title flag thay đổi để tải lại ô chọn flag. */
     flagsVersion?: number;
 }
 
@@ -63,7 +63,7 @@ export function TaskDetailModal({
         priority: "Trung bình" as TaskPriority,
         dueDate: "",
         assigneeIds: [] as string[],
-        featureFlagId: "",
+        titleFlagId: "",
     });
     const requestIdRef = useRef(0);
 
@@ -152,7 +152,7 @@ export function TaskDetailModal({
             priority: currentTask.priority,
             dueDate: currentTask.dueDate,
             assigneeIds: currentTask.assigneeIds,
-            featureFlagId: currentTask.featureFlagId ?? "",
+            titleFlagId: currentTask.titleFlagId ?? "",
         });
         setEditing(true);
     };
@@ -166,7 +166,7 @@ export function TaskDetailModal({
                 tasksApi.update(taskId, {
                     ...form,
                     dueDate: form.dueDate || null,
-                    featureFlagId: form.featureFlagId || null,
+                    titleFlagId: form.titleFlagId || null,
                 }),
             "Đã cập nhật công việc.",
         );
@@ -300,9 +300,9 @@ export function TaskDetailModal({
                                 <span className="text-slate-500">
                                     Title flag:{" "}
                                 </span>
-                                {currentTask.featureFlag ? (
-                                    <FeatureFlagBadge
-                                        flag={currentTask.featureFlag}
+                                {currentTask.titleFlag ? (
+                                    <TitleFlagBadge
+                                        flag={currentTask.titleFlag}
                                     />
                                 ) : (
                                     "Không gắn"
@@ -614,17 +614,17 @@ export function TaskDetailModal({
                             </label>
                         </div>
                         <div className="text-sm">
-                            <label htmlFor="edit-task-feature-flag">
+                            <label htmlFor="edit-task-title-flag">
                                 Title flag
                             </label>
-                            <FeatureFlagSelect
-                                id="edit-task-feature-flag"
+                            <TitleFlagSelect
+                                id="edit-task-title-flag"
                                 projectId={currentTask.projectId}
-                                value={form.featureFlagId}
-                                onChange={(featureFlagId) =>
-                                    setForm({ ...form, featureFlagId })
+                                value={form.titleFlagId}
+                                onChange={(titleFlagId) =>
+                                    setForm({ ...form, titleFlagId })
                                 }
-                                currentFlag={currentTask.featureFlag}
+                                currentFlag={currentTask.titleFlag}
                                 reloadKey={flagsVersion}
                                 className={FIELD}
                             />

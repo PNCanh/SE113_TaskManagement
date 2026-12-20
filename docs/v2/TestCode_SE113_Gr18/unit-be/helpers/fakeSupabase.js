@@ -5,7 +5,7 @@
  *   const db = fakeSupabase({
  *     "projects.select": { data: {...}, error: null },          // trả cố định
  *     "tasks.select": [{ data: [] }, { data: [...] }],           // trả lần lượt theo từng lời gọi
- *     "project_feature_flags.insert": (q) => ({ data: q.payload }) // tính từ truy vấn
+ *     "project_title_flags.insert": (q) => ({ data: q.payload }) // tính từ truy vấn
  *   });
  *
  * Mỗi truy vấn (q) có: table, action (select|insert|update|delete|upsert), payload, ops, single,

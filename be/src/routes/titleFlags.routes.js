@@ -1,10 +1,10 @@
 const express = require("express");
 const { badRequest, conflict, notFound, unwrap } = require("../utils/http");
 const { isUuid, optionalBoolean, optionalString, requireString } = require("../utils/validate");
-const { toFeatureFlag } = require("../utils/mappers");
+const { toTitleFlag } = require("../utils/mappers");
 const { assertCan, getProjectAccess } = require("../services/projectAccess");
 
-// Gắn tại /api/projects/:projectId/feature-flags
+// Gắn tại /api/projects/:projectId/title-flags
 const router = express.Router({ mergeParams: true });
 
 const COLUMNS = "id, project_id, key, name, description, enabled, created_by, updated_by, created_at, updated_at";
@@ -15,26 +15,26 @@ async function access(req) {
 }
 
 async function findFlag(req, projectId, idOrKey) {
-    let query = req.auth.db.from("project_feature_flags").select(COLUMNS).eq("project_id", projectId).is("deleted_at", null);
+    let query = req.auth.db.from("project_title_flags").select(COLUMNS).eq("project_id", projectId).is("deleted_at", null);
     query = isUuid(idOrKey) ? query.eq("id", idOrKey) : query.eq("key", idOrKey);
     const flag = unwrap(await query.maybeSingle());
-    if (!flag) throw notFound("Không tìm thấy feature flag.");
+    if (!flag) throw notFound("Không tìm thấy title flag.");
     return flag;
 }
 
-// GET /api/projects/:projectId/feature-flags  (mọi thành viên)
+// GET /api/projects/:projectId/title-flags  (mọi thành viên)
 router.get("/", async (req, res) => {
     const { project } = await access(req);
     const rows = unwrap(
-        await req.auth.db.from("project_feature_flags").select(COLUMNS).eq("project_id", project.id).is("deleted_at", null).order("name"),
+        await req.auth.db.from("project_title_flags").select(COLUMNS).eq("project_id", project.id).is("deleted_at", null).order("name"),
     );
-    res.json({ data: rows.map(toFeatureFlag) });
+    res.json({ data: rows.map(toTitleFlag) });
 });
 
-// GET /api/projects/:projectId/feature-flags/:flag  (id hoặc key)
+// GET /api/projects/:projectId/title-flags/:flag  (id hoặc key)
 router.get("/:flag", async (req, res) => {
     const { project } = await access(req);
-    res.json({ data: toFeatureFlag(await findFlag(req, project.id, req.params.flag)) });
+    res.json({ data: toTitleFlag(await findFlag(req, project.id, req.params.flag)) });
 });
 
 /** "Giao diện mới (Beta)" -> "giao-dien-moi-beta" */
@@ -51,11 +51,11 @@ function slugifyKey(name) {
     return slug || "flag";
 }
 
-// POST /api/projects/:projectId/feature-flags { name, description?, enabled?, key? }  (owner / quản lý)
+// POST /api/projects/:projectId/title-flags { name, description?, enabled?, key? }  (owner / quản lý)
 // key không hiển thị trên UI: nếu không gửi, BE tự sinh từ name (thêm hậu tố -2, -3... khi trùng).
 router.post("/", async (req, res) => {
     const projectAccess = await access(req);
-    assertCan(projectAccess, "canManage", "Chỉ chủ dự án hoặc quản lý dự án được tạo feature flag.");
+    assertCan(projectAccess, "canManage", "Chỉ chủ dự án hoặc quản lý dự án được tạo title flag.");
     const name = requireString(req.body?.name, "name", { max: 200 });
     const explicitKey = req.body?.key !== undefined && req.body.key !== null && req.body.key !== "";
     const baseKey = explicitKey ? requireString(req.body.key, "key", { max: 100 }).toLowerCase() : slugifyKey(name);
@@ -73,23 +73,23 @@ router.post("/", async (req, res) => {
     for (let attempt = 1; attempt <= 50; attempt += 1) {
         const key = attempt === 1 ? baseKey : `${baseKey}-${attempt}`;
         const { data, error } = await req.auth.db
-            .from("project_feature_flags")
+            .from("project_title_flags")
             .insert({ ...row, key })
             .select(COLUMNS)
             .single();
         if (error?.code === "23505") {
-            if (explicitKey) throw conflict("Feature flag với key này đã tồn tại.");
+            if (explicitKey) throw conflict("Title flag với key này đã tồn tại.");
             continue;
         }
-        return res.status(201).json({ data: toFeatureFlag(unwrap({ data, error })) });
+        return res.status(201).json({ data: toTitleFlag(unwrap({ data, error })) });
     }
-    throw conflict("Không thể tạo key cho feature flag, vui lòng đổi tên khác.");
+    throw conflict("Không thể tạo key cho title flag, vui lòng đổi tên khác.");
 });
 
-// PATCH /api/projects/:projectId/feature-flags/:flag { enabled?, name?, description? }  (thành viên trừ viewer)
+// PATCH /api/projects/:projectId/title-flags/:flag { enabled?, name?, description? }  (thành viên trừ viewer)
 router.patch("/:flag", async (req, res) => {
     const projectAccess = await access(req);
-    assertCan(projectAccess, "canEdit", "Người xem không được sửa feature flag.");
+    assertCan(projectAccess, "canEdit", "Người xem không được sửa title flag.");
     const flag = await findFlag(req, projectAccess.project.id, req.params.flag);
     const updates = { updated_by: req.auth.user.id };
     const enabled = optionalBoolean(req.body?.enabled, "enabled");
@@ -99,20 +99,20 @@ router.patch("/:flag", async (req, res) => {
     if (Object.keys(updates).length === 1) throw badRequest("Không có thông tin nào để cập nhật.");
 
     const row = unwrap(
-        await req.auth.db.from("project_feature_flags").update(updates).eq("id", flag.id).select(COLUMNS).single(),
+        await req.auth.db.from("project_title_flags").update(updates).eq("id", flag.id).select(COLUMNS).single(),
     );
-    res.json({ data: toFeatureFlag(row) });
+    res.json({ data: toTitleFlag(row) });
 });
 
-// DELETE /api/projects/:projectId/feature-flags/:flag  (owner / quản lý)
+// DELETE /api/projects/:projectId/title-flags/:flag  (owner / quản lý)
 // Xóa mềm: flag ẩn khỏi danh sách, công việc đang gắn flag vẫn giữ nguyên (hiển thị tag đã xóa).
 router.delete("/:flag", async (req, res) => {
     const projectAccess = await access(req);
-    assertCan(projectAccess, "canManage", "Chỉ chủ dự án hoặc quản lý dự án được xóa feature flag.");
+    assertCan(projectAccess, "canManage", "Chỉ chủ dự án hoặc quản lý dự án được xóa title flag.");
     const flag = await findFlag(req, projectAccess.project.id, req.params.flag);
     unwrap(
         await req.auth.db
-            .from("project_feature_flags")
+            .from("project_title_flags")
             .update({ deleted_at: new Date().toISOString(), deleted_by: req.auth.user.id, updated_by: req.auth.user.id })
             .eq("id", flag.id),
     );

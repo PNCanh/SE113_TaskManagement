@@ -7,7 +7,7 @@ Mã kiểm thử đi kèm các tài liệu trong `docs/v2/` (TestPlan, TestCaseS
 | ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------ | ----- |
 | `unit-be/`       | Jest 30 + Supertest                          | F01–F24 (validate, mappers, http, services, middleware, authFlowStore, routes) | 228   |
 | `unit-fe/`       | Vitest 5 + jsdom                             | F25–F35 (helpers dự án, syncQueue, api client, session)                        | 86    |
-| `e2e/tests/api/` | Playwright (project `api`)                   | AUTH, PROF, PRJ, MEM, TSK, LST, TODO, FF, NTF, SRCH, ADM, SEC, NFR             | 191   |
+| `e2e/tests/api/` | Playwright (project `api`)                   | AUTH, PROF, PRJ, MEM, TSK, LST, TODO, TF, NTF, SRCH, ADM, SEC, NFR             | 191   |
 | `e2e/tests/ui/`  | Playwright (project `ui`, Chromium 1440×900) | UI-AUTH, UI-PRJ, UI-KAN, UI-TSK, UI-GEN                                        | 38    |
 
 Tên test theo mã trong tài liệu: `Fxx-UTCIDnn | N/A/B | điều kiện | kỳ vọng` và `ST-XXX-nn | mô tả | kỳ vọng`.
@@ -60,7 +60,7 @@ npm run test:e2e-ui
 | ST-PRJ-21, UI-PRJ-07     | DEF-S-01 – dự án lưu trữ vẫn cho sửa công việc                                            |
 | ST-AUTH-20               | DEF-S-02 – đăng xuất với token hết hạn                                                    |
 | ST-LST-16                | DEF-S-03 – `_` trong từ khóa là ký tự đại diện ILIKE                                      |
-| ST-FF-05                 | DEF-S-04 – không tạo lại được key của flag đã xóa                                         |
+| ST-TF-05                 | DEF-S-04 – không tạo lại được key của flag đã xóa                                         |
 | ST-SEC-05                | DEF-S-05 – body > 1MB trả 500                                                             |
 | UI-AUTH-07               | DEF-S-06 – gợi ý mật khẩu "Tối thiểu 6 ký tự"                                             |
 | UI-TSK-03                | DEF-S-07 – viewer thấy nút Hoàn thành/Mở lại                                              |

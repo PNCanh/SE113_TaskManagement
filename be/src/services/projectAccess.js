@@ -7,8 +7,8 @@ const PROJECT_SELECT = `id, name, description, owner_id, start_date, end_date, a
     project_members(user_id, role, created_at, profile:profiles(${PROFILE_SUMMARY}))`;
 
 const TASK_SELECT = `id, project_id, title, description, status, priority, due_date, completed_at, created_by, created_at, updated_at,
-    feature_flag_id,
-    feature_flag:project_feature_flags!tasks_feature_flag_fkey(id, name, enabled, deleted_at),
+    title_flag_id,
+    title_flag:project_title_flags!tasks_title_flag_fkey(id, name, enabled, deleted_at),
     creator:profiles!tasks_created_by_fkey(full_name),
     project:projects(name),
     task_assignees(user_id, profile:profiles!task_assignees_user_id_fkey(${PROFILE_SUMMARY})),
@@ -17,7 +17,7 @@ const TASK_SELECT = `id, project_id, title, description, status, priority, due_d
 /**
  * Đọc project và quyền của user hiện tại trong project đó.
  *   canView   — thành viên bất kỳ / admin hệ thống
- *   canEdit   — owner, admin, member (tạo/sửa task, sửa feature flag)
+ *   canEdit   — owner, admin, member (tạo/sửa task, sửa title flag)
  *   canManage — owner, admin dự án (sửa project, quản lý thành viên)
  */
 async function getProjectAccess(req, projectId, { select = PROJECT_SELECT } = {}) {

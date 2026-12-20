@@ -10,9 +10,9 @@ import {
     LoadingState,
     Spinner,
 } from "../../../shared/components/LoadingIndicator";
-import type { FeatureFlag } from "../projects";
+import type { TitleFlag } from "../projects";
 
-interface FeatureFlagsProps {
+interface TitleFlagsProps {
     projectId: string;
     /** owner / quản lý: tạo, xóa */
     canManage: boolean;
@@ -22,13 +22,13 @@ interface FeatureFlagsProps {
     onChanged?: () => void;
 }
 
-export function FeatureFlags({
+export function TitleFlags({
     projectId,
     canManage,
     canEdit,
     onChanged,
-}: FeatureFlagsProps) {
-    const [flags, setFlags] = useState<FeatureFlag[]>([]);
+}: TitleFlagsProps) {
+    const [flags, setFlags] = useState<TitleFlag[]>([]);
     const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
     const [loadError, setLoadError] = useState("");
     const [error, setError] = useState("");
@@ -96,11 +96,11 @@ export function FeatureFlags({
 
     return (
         <section
-            aria-labelledby="feature-flag-title"
+            aria-labelledby="title-flag-title"
             aria-busy={isInitialLoading || busy}
             className="rounded-lg border border-slate-200 bg-white p-4">
             <h2
-                id="feature-flag-title"
+                id="title-flag-title"
                 className="text-base font-semibold text-slate-950">
                 Title flag
             </h2>
@@ -137,7 +137,7 @@ export function FeatureFlags({
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                         placeholder="Tên title flag"
-                        aria-label="Tên feature flag"
+                        aria-label="Tên title flag"
                         maxLength={200}
                         required
                         className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm"

@@ -51,8 +51,8 @@ export interface ProjectTask {
   createdById: string | null;
   createdBy?: string;
   todos: TodoItem[];
-  featureFlagId: string | null;
-  featureFlag: TaskFeatureFlag | null;
+  titleFlagId: string | null;
+  titleFlag: TaskTitleFlag | null;
   createdAt: string;
   updatedAt: string;
   permissions?: { canEdit: boolean; canDelete: boolean };
@@ -66,11 +66,11 @@ export interface TaskInput {
   dueDate?: string | null;
   assigneeIds?: string[];
   todos?: string[];
-  featureFlagId?: string | null;
+  titleFlagId?: string | null;
 }
 
-/** Feature flag gắn trên công việc (chỉ có tên, không có key). */
-export interface TaskFeatureFlag {
+/** Title flag gắn trên công việc (chỉ có tên, không có key). */
+export interface TaskTitleFlag {
   id: string;
   name: string;
   enabled: boolean;
@@ -112,7 +112,7 @@ export interface ProjectInput {
   members?: string[];
 }
 
-export interface FeatureFlag {
+export interface TitleFlag {
   id: string;
   projectId: string;
   /** Lưu trong CSDL, không hiển thị trên UI. */

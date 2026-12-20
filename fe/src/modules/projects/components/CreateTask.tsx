@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Spinner } from '../../../shared/components/LoadingIndicator';
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskInput, type TaskPriority, type TaskStatus, type UserSummary } from '../projects';
-import { FeatureFlagSelect } from './FeatureFlagSelect';
+import { TitleFlagSelect } from './TitleFlagSelect';
 
 interface CreateTaskProps {
   projectId: string;
   members: UserSummary[];
-  /** Tăng khi danh sách feature flag thay đổi để tải lại ô chọn flag. */
+  /** Tăng khi danh sách title flag thay đổi để tải lại ô chọn flag. */
   flagsVersion?: number;
   onCancel: () => void;
   onCreate: (input: TaskInput) => Promise<void>;
@@ -22,7 +22,7 @@ export function CreateTask({ projectId, onCancel, onCreate, members, flagsVersio
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState('');
   const [todos, setTodos] = useState('');
-  const [featureFlagId, setFeatureFlagId] = useState('');
+  const [titleFlagId, setTitleFlagId] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -41,7 +41,7 @@ export function CreateTask({ projectId, onCancel, onCreate, members, flagsVersio
         assigneeIds,
         dueDate: dueDate || null,
         todos: todos.split('\n').map(todo => todo.trim()).filter(Boolean),
-        featureFlagId: featureFlagId || null,
+        titleFlagId: titleFlagId || null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tạo công việc.');
@@ -85,12 +85,12 @@ export function CreateTask({ projectId, onCancel, onCreate, members, flagsVersio
           <input id="task-due-date" type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} className={FIELD_CLASS} />
         </div>
         <div>
-          <label htmlFor="task-feature-flag" className="text-sm font-medium text-slate-800">Feature flag</label>
-          <FeatureFlagSelect
-            id="task-feature-flag"
+          <label htmlFor="task-title-flag" className="text-sm font-medium text-slate-800">Title flag</label>
+          <TitleFlagSelect
+            id="task-title-flag"
             projectId={projectId}
-            value={featureFlagId}
-            onChange={setFeatureFlagId}
+            value={titleFlagId}
+            onChange={setTitleFlagId}
             reloadKey={flagsVersion}
             className={FIELD_CLASS}
           />

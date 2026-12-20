@@ -1,4 +1,4 @@
-// FF – Feature flag (14) · NTF – Thông báo (13) · SRCH – Tìm kiếm (5) · ADM – Quản trị (12) · SEC – Bảo mật (7) · NFR – Phi chức năng (5)
+// TF – Title flag (14) · NTF – Thông báo (13) · SRCH – Tìm kiếm (5) · ADM – Quản trị (12) · SEC – Bảo mật (7) · NFR – Phi chức năng (5)
 import { expect, test } from '@playwright/test';
 import { call, dayVN, makeProject, makeTask, rand, runId, type TestProject } from '../../support/api';
 import { FE_URL, PASSWORD, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../../support/env';
@@ -6,45 +6,45 @@ import { user } from '../../support/state';
 
 type Req = Parameters<typeof call>[0];
 
-// ---------------------------------------------------------------- FF
-test.describe('FF – Feature flag theo dự án', () => {
+// ---------------------------------------------------------------- TF
+test.describe('TF – Title flag theo dự án', () => {
   let P: TestProject;
   test.beforeAll(async ({ request }) => {
     P = await makeProject(request, { manager: 'admin', member: 'member', viewer: 'viewer' });
   });
-  const flags = (path = '') => `/api/projects/${P.id}/feature-flags${path}`;
+  const flags = (path = '') => `/api/projects/${P.id}/title-flags${path}`;
   const createFlag = async (request: Req, body: Record<string, unknown>, as: Parameters<typeof makeTask>[3] = 'owner', projectId = P.id) => {
-    const res = await call(request, 'POST', `/api/projects/${projectId}/feature-flags`, { as, body });
+    const res = await call(request, 'POST', `/api/projects/${projectId}/title-flags`, { as, body });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     return res.body.data as { id: string; key: string; name: string; enabled: boolean };
   };
 
-  test('ST-FF-01 | Tạo flag chỉ có tên | key tự sinh không dấu, mặc định tắt', async ({ request }) => {
+  test('ST-TF-01 | Tạo flag chỉ có tên | key tự sinh không dấu, mặc định tắt', async ({ request }) => {
     const res = await call(request, 'POST', flags(), { as: 'owner', body: { name: 'Giao diện mới (Beta)' } });
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ name: 'Giao diện mới (Beta)', key: 'giao-dien-moi-beta', enabled: false, projectId: P.id });
   });
 
-  test('ST-FF-02 | Tạo flag trùng tên | key tự thêm hậu tố -2', async ({ request }) => {
+  test('ST-TF-02 | Tạo flag trùng tên | key tự thêm hậu tố -2', async ({ request }) => {
     const name = `Trùng ${rand()}`;
     const first = await createFlag(request, { name });
     const second = await createFlag(request, { name });
     expect(second.key).toBe(`${first.key}-2`);
   });
 
-  test("ST-FF-03 | key tường minh không hợp lệ ('-abc', chữ hoa có dấu cách) | 400", async ({ request }) => {
+  test("ST-TF-03 | key tường minh không hợp lệ ('-abc', chữ hoa có dấu cách) | 400", async ({ request }) => {
     expect((await call(request, 'POST', flags(), { as: 'owner', body: { name: 'X', key: '-abc' } })).status).toBe(400);
     expect((await call(request, 'POST', flags(), { as: 'owner', body: { name: 'X', key: 'A B' } })).status).toBe(400);
   });
 
-  test('ST-FF-04 | key tường minh trùng | 409', async ({ request }) => {
+  test('ST-TF-04 | key tường minh trùng | 409', async ({ request }) => {
     const key = `e2e-dup-${rand()}`;
     await createFlag(request, { name: 'A', key });
     expect((await call(request, 'POST', flags(), { as: 'owner', body: { name: 'B', key } })).status).toBe(409);
   });
 
   // DEF-S-04: unique (project_id, key) tính cả flag đã xóa mềm → 409 (kết quả mong đợi: Fail).
-  test('ST-FF-05 | Tạo lại flag với key của flag ĐÃ XÓA | được phép (201)', async ({ request }) => {
+  test('ST-TF-05 | Tạo lại flag với key của flag ĐÃ XÓA | được phép (201)', async ({ request }) => {
     const key = `e2e-del-${rand()}`;
     const flag = await createFlag(request, { name: 'A', key });
     expect((await call(request, 'DELETE', flags(`/${flag.id}`), { as: 'owner' })).status).toBe(204);
@@ -52,17 +52,17 @@ test.describe('FF – Feature flag theo dự án', () => {
     expect(again.status).toBe(201);
   });
 
-  test('ST-FF-06 | Tên rỗng | 400; tên 201 ký tự → 400', async ({ request }) => {
+  test('ST-TF-06 | Tên rỗng | 400; tên 201 ký tự → 400', async ({ request }) => {
     expect((await call(request, 'POST', flags(), { as: 'owner', body: { name: '' } })).status).toBe(400);
     expect((await call(request, 'POST', flags(), { as: 'owner', body: { name: 'n'.repeat(201) } })).status).toBe(400);
   });
 
-  test('ST-FF-07 | Thành viên (member) tạo flag | 403; quản lý tạo flag → 201', async ({ request }) => {
+  test('ST-TF-07 | Thành viên (member) tạo flag | 403; quản lý tạo flag → 201', async ({ request }) => {
     expect((await call(request, 'POST', flags(), { as: 'member', body: { name: `M-${rand()}` } })).status).toBe(403);
     expect((await call(request, 'POST', flags(), { as: 'manager', body: { name: `Mgr-${rand()}` } })).status).toBe(201);
   });
 
-  test('ST-FF-08 | Member bật/tắt flag | 200; viewer → 403', async ({ request }) => {
+  test('ST-TF-08 | Member bật/tắt flag | 200; viewer → 403', async ({ request }) => {
     const flag = await createFlag(request, { name: `Toggle-${rand()}` });
     const on = await call(request, 'PATCH', flags(`/${flag.id}`), { as: 'member', body: { enabled: true } });
     expect(on.status).toBe(200);
@@ -70,7 +70,7 @@ test.describe('FF – Feature flag theo dự án', () => {
     expect((await call(request, 'PATCH', flags(`/${flag.id}`), { as: 'viewer', body: { enabled: false } })).status).toBe(403);
   });
 
-  test('ST-FF-09 | Xem flag theo id hoặc key; danh sách sắp theo tên, không gồm flag đã xóa', async ({ request }) => {
+  test('ST-TF-09 | Xem flag theo id hoặc key; danh sách sắp theo tên, không gồm flag đã xóa', async ({ request }) => {
     const suffix = rand();
     const b = await createFlag(request, { name: `Xem-b-${suffix}` });
     const a = await createFlag(request, { name: `Xem-a-${suffix}` });
@@ -90,48 +90,48 @@ test.describe('FF – Feature flag theo dự án', () => {
     expect(names.indexOf(a.name)).toBeLessThan(names.indexOf(b.name));
   });
 
-  test('ST-FF-10 | Gắn flag đang bật cho công việc | 201; flag đang tắt → 400', async ({ request }) => {
+  test('ST-TF-10 | Gắn flag đang bật cho công việc | 201; flag đang tắt → 400', async ({ request }) => {
     const on = await createFlag(request, { name: `On-${rand()}`, enabled: true });
     const off = await createFlag(request, { name: `Off-${rand()}` });
-    const task = await makeTask(request, P.id, { featureFlagId: on.id });
-    expect(task.featureFlagId).toBe(on.id);
-    expect(task.featureFlag).toMatchObject({ id: on.id, enabled: true, deleted: false });
-    const res = await call(request, 'POST', `/api/projects/${P.id}/tasks`, { as: 'owner', body: { title: 'x', featureFlagId: off.id } });
+    const task = await makeTask(request, P.id, { titleFlagId: on.id });
+    expect(task.titleFlagId).toBe(on.id);
+    expect(task.titleFlag).toMatchObject({ id: on.id, enabled: true, deleted: false });
+    const res = await call(request, 'POST', `/api/projects/${P.id}/tasks`, { as: 'owner', body: { title: 'x', titleFlagId: off.id } });
     expect(res.status).toBe(400);
   });
 
-  test('ST-FF-11 | Gắn flag của dự án khác | 400', async ({ request }) => {
+  test('ST-TF-11 | Gắn flag của dự án khác | 400', async ({ request }) => {
     const Q = await makeProject(request);
     const f = await createFlag(request, { name: 'Khác', enabled: true }, 'owner', Q.id);
-    const res = await call(request, 'POST', `/api/projects/${P.id}/tasks`, { as: 'owner', body: { title: 'x', featureFlagId: f.id } });
+    const res = await call(request, 'POST', `/api/projects/${P.id}/tasks`, { as: 'owner', body: { title: 'x', titleFlagId: f.id } });
     expect(res.status).toBe(400);
   });
 
-  test('ST-FF-12 | Xóa mềm flag: công việc đã gắn vẫn giữ flag (deleted=true), sửa task vẫn giữ được flag cũ', async ({ request }) => {
+  test('ST-TF-12 | Xóa mềm flag: công việc đã gắn vẫn giữ flag (deleted=true), sửa task vẫn giữ được flag cũ', async ({ request }) => {
     const f = await createFlag(request, { name: `Del-${rand()}`, enabled: true });
-    const t = await makeTask(request, P.id, { featureFlagId: f.id });
+    const t = await makeTask(request, P.id, { titleFlagId: f.id });
     expect((await call(request, 'DELETE', flags(`/${f.id}`), { as: 'owner' })).status).toBe(204);
 
     const detail = await call(request, 'GET', `/api/tasks/${t.id}`, { as: 'owner' });
-    expect(detail.body.data.featureFlagId).toBe(f.id);
-    expect(detail.body.data.featureFlag.deleted).toBe(true);
+    expect(detail.body.data.titleFlagId).toBe(f.id);
+    expect(detail.body.data.titleFlag.deleted).toBe(true);
 
-    const keep = await call(request, 'PATCH', `/api/tasks/${t.id}`, { as: 'owner', body: { title: `${t.title}!`, featureFlagId: f.id } });
+    const keep = await call(request, 'PATCH', `/api/tasks/${t.id}`, { as: 'owner', body: { title: `${t.title}!`, titleFlagId: f.id } });
     expect(keep.status).toBe(200);
-    expect(keep.body.data.featureFlagId).toBe(f.id);
+    expect(keep.body.data.titleFlagId).toBe(f.id);
 
-    const clear = await call(request, 'PATCH', `/api/tasks/${t.id}`, { as: 'owner', body: { featureFlagId: null } });
+    const clear = await call(request, 'PATCH', `/api/tasks/${t.id}`, { as: 'owner', body: { titleFlagId: null } });
     expect(clear.status).toBe(200);
-    expect(clear.body.data.featureFlagId).toBeNull();
+    expect(clear.body.data.titleFlagId).toBeNull();
   });
 
-  test('ST-FF-13 | Member xóa flag | 403; flag không tồn tại → 404', async ({ request }) => {
+  test('ST-TF-13 | Member xóa flag | 403; flag không tồn tại → 404', async ({ request }) => {
     const flag = await createFlag(request, { name: `NoDel-${rand()}` });
     expect((await call(request, 'DELETE', flags(`/${flag.id}`), { as: 'member' })).status).toBe(403);
     expect((await call(request, 'GET', flags('/khong-co-flag'), { as: 'owner' })).status).toBe(404);
   });
 
-  test('ST-FF-14 | Người ngoài xem flag của dự án | 404', async ({ request }) => {
+  test('ST-TF-14 | Người ngoài xem flag của dự án | 404', async ({ request }) => {
     expect((await call(request, 'GET', flags(), { as: 'outsider' })).status).toBe(404);
   });
 });

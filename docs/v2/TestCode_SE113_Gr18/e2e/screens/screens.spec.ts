@@ -35,7 +35,7 @@ test('chuẩn bị dữ liệu demo', async ({ request }) => {
     { title: 'Website bán hàng TaskFlow', description: 'Xây dựng website bán hàng và trang quản trị', startDate: dayVN(-10), endDate: dayVN(30) },
   );
   projectId = project.id;
-  await call(request, 'POST', `/api/projects/${projectId}/feature-flags`, { as: 'owner', body: { name: 'Thanh toán trực tuyến', enabled: true } });
+  await call(request, 'POST', `/api/projects/${projectId}/title-flags`, { as: 'owner', body: { name: 'Thanh toán trực tuyến', enabled: true } });
   const samples: Record<string, unknown>[] = [
     { title: 'Thiết kế giao diện trang chủ', status: 'Hoàn thành', priority: 'Cao', dueDate: dayVN(-3) },
     { title: 'Xây dựng API giỏ hàng', status: 'Đang làm', priority: 'Khẩn cấp', dueDate: dayVN(1) },

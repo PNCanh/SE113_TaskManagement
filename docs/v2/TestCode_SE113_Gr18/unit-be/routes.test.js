@@ -1,4 +1,4 @@
-// F21: POST /api/projects/:id/feature-flags (slugifyKey)     – be/src/routes/featureFlags.routes.js
+// F21: POST /api/projects/:id/title-flags (slugifyKey)     – be/src/routes/titleFlags.routes.js
 // F22: POST/PATCH /api/projects (readProjectInput)          – be/src/routes/projects.routes.js
 // F23: PATCH/DELETE /api/admin/users/:id                     – be/src/routes/admin.routes.js
 // F24: PATCH /api/tasks/:taskId/todos/:todoId                – be/src/routes/tasks.routes.js
@@ -24,13 +24,13 @@ const projectAccessHandlers = (role, project = {}) => ({
 });
 
 // ---------------------------------------------------------------- F21
-describe("F21 – POST /api/projects/:id/feature-flags (slugifyKey)", () => {
-    const url = `/api/projects/${UUID.project}/feature-flags`;
+describe("F21 – POST /api/projects/:id/title-flags (slugifyKey)", () => {
+    const url = `/api/projects/${UUID.project}/title-flags`;
     /** insert trả lại đúng dòng được chèn (kèm id) để kiểm tra key / enabled. */
     const echoInsert = (q) => ({ data: { id: UUID.flag, created_at: "2026-12-18T00:00:00Z", updated_at: "2026-12-18T00:00:00Z", ...q.payload } });
 
     function asOwner(insertHandler = echoInsert) {
-        return signIn(owner, { ...projectAccessHandlers("owner"), "project_feature_flags.insert": insertHandler });
+        return signIn(owner, { ...projectAccessHandlers("owner"), "project_title_flags.insert": insertHandler });
     }
 
     test('F21-UTCID01 | N | name = "Giao diện mới (Beta)" | 201, key = "giao-dien-moi-beta"', async () => {
@@ -56,14 +56,14 @@ describe("F21 – POST /api/projects/:id/feature-flags (slugifyKey)", () => {
         const res = await api().post(url).set(auth).send({ name: "Beta" });
         expect(res.status).toBe(201);
         expect(res.body.data.key).toBe("beta-2");
-        expect(db.queries("project_feature_flags", "insert").map((q) => q.payload.key)).toEqual(["beta", "beta-2"]);
+        expect(db.queries("project_title_flags", "insert").map((q) => q.payload.key)).toEqual(["beta", "beta-2"]);
     });
     test("F21-UTCID05 | A | key truyền tay bị trùng | 409 CONFLICT, không thử lại", async () => {
         const db = asOwner({ data: null, error: { code: "23505", message: "duplicate key" } });
         const res = await api().post(url).set(auth).send({ name: "Beta", key: "beta" });
         expect(res.status).toBe(409);
         expect(res.body.error.code).toBe("CONFLICT");
-        expect(db.queries("project_feature_flags", "insert")).toHaveLength(1);
+        expect(db.queries("project_title_flags", "insert")).toHaveLength(1);
     });
     test('F21-UTCID06 | A | key truyền tay = "Bad Key" (có khoảng trắng) | 400 field key', async () => {
         asOwner();
@@ -72,7 +72,7 @@ describe("F21 – POST /api/projects/:id/feature-flags (slugifyKey)", () => {
         expect(res.body.error.details.field).toBe("key");
     });
     test("F21-UTCID07 | A | user là member (không có quyền quản lý) | 403", async () => {
-        signIn(member, { ...projectAccessHandlers("member"), "project_feature_flags.insert": echoInsert });
+        signIn(member, { ...projectAccessHandlers("member"), "project_title_flags.insert": echoInsert });
         const res = await api().post(url).set(auth).send({ name: "Beta" });
         expect(res.status).toBe(403);
     });
@@ -100,7 +100,7 @@ describe("F21 – POST /api/projects/:id/feature-flags (slugifyKey)", () => {
         const res = await api().post(url).set(auth).send({ name: "Beta" });
         expect(res.status).toBe(201);
         expect(res.body.data.enabled).toBe(false);
-        expect(db.queries("project_feature_flags", "insert")[0].payload.enabled).toBe(false);
+        expect(db.queries("project_title_flags", "insert")[0].payload.enabled).toBe(false);
     });
 });
 

@@ -189,16 +189,16 @@ test.describe('UI-PRJ – Dự án & công việc', () => {
     await expect(page.getByRole('button', { name: '+ Tạo công việc' })).toHaveCount(0);
   });
 
-  test('UI-PRJ-05 | Feature flag: quản lý thêm flag mới trong trang dự án', async ({ page, request }) => {
+  test('UI-PRJ-05 | Title flag: quản lý thêm flag mới trong trang dự án', async ({ page, request }) => {
     const P = await makeProject(request);
     const name = `E2E-UI-Flag-${rand()}`;
     await openAs(page, 'owner', `projects/${P.id}`);
-    const input = page.getByLabel('Tên feature flag');
+    const input = page.getByLabel('Tên title flag');
     await input.fill(name);
     await page.locator('form').filter({ has: input }).getByRole('button', { name: 'Thêm' }).click();
     await expect(page.getByText(name).first()).toBeVisible();
 
-    const flags = await call(request, 'GET', `/api/projects/${P.id}/feature-flags`, { as: 'owner' });
+    const flags = await call(request, 'GET', `/api/projects/${P.id}/title-flags`, { as: 'owner' });
     expect(flags.body.data.map((f: { name: string }) => f.name)).toContain(name);
   });
 

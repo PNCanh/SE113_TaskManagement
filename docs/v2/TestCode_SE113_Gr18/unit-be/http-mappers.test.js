@@ -113,8 +113,8 @@ describe("F11 – toTask(row)", () => {
         created_by: "u1",
         task_assignees: [],
         task_todos: [],
-        feature_flag_id: null,
-        feature_flag: null,
+        title_flag_id: null,
+        title_flag: null,
         ...overrides,
     });
 
@@ -135,14 +135,14 @@ describe("F11 – toTask(row)", () => {
         expect(task.assigneeIds).toEqual(["a", "b"]);
     });
     test('F11-UTCID04 | B | due_date = null | dueDate ""', () => expect(toTask(row({ due_date: null })).dueDate).toBe(""));
-    test("F11-UTCID05 | N | feature_flag có deleted_at | featureFlag.deleted = true", () => {
-        const task = toTask(row({ feature_flag_id: "f1", feature_flag: { id: "f1", name: "Beta", enabled: true, deleted_at: "2026-12-10T00:00:00Z" } }));
-        expect(task.featureFlag).toEqual({ id: "f1", name: "Beta", enabled: true, deleted: true });
+    test("F11-UTCID05 | N | title_flag có deleted_at | titleFlag.deleted = true", () => {
+        const task = toTask(row({ title_flag_id: "f1", title_flag: { id: "f1", name: "Beta", enabled: true, deleted_at: "2026-12-10T00:00:00Z" } }));
+        expect(task.titleFlag).toEqual({ id: "f1", name: "Beta", enabled: true, deleted: true });
     });
-    test("F11-UTCID06 | N | không có feature_flag | featureFlag null, featureFlagId null", () => {
-        const task = toTask(row({ feature_flag_id: undefined, feature_flag: undefined }));
-        expect(task.featureFlag).toBeNull();
-        expect(task.featureFlagId).toBeNull();
+    test("F11-UTCID06 | N | không có title_flag | titleFlag null, titleFlagId null", () => {
+        const task = toTask(row({ title_flag_id: undefined, title_flag: undefined }));
+        expect(task.titleFlag).toBeNull();
+        expect(task.titleFlagId).toBeNull();
     });
     test('F11-UTCID07 | A | status = "archived" (ngoài enum) | status trả nguyên "archived"', () => {
         expect(toTask(row({ status: "archived" })).status).toBe("archived");

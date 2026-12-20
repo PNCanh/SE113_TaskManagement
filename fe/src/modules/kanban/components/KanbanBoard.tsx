@@ -3,7 +3,7 @@ import { errorMessage, projectsApi } from '../../../shared/api';
 import { LoadingState, Spinner } from '../../../shared/components/LoadingIndicator';
 import { useSyncEvents, useSyncSnapshot } from '../../../shared/sync/syncQueue';
 import { CreateTask } from '../../projects/components/CreateTask';
-import { FeatureFlagBadge } from '../../projects/components/FeatureFlagSelect';
+import { TitleFlagBadge } from '../../projects/components/TitleFlagSelect';
 import {
   deadlineState,
   formatDate,
@@ -417,7 +417,7 @@ export function KanbanBoard({
                             </p>
                             {task.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{task.description}</p>}
                           </button>
-                          {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-2" />}
+                          {task.titleFlag && <TitleFlagBadge flag={task.titleFlag} className="mt-2" />}
 
                           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span className={`rounded px-1.5 py-0.5 font-semibold ${priority.chip}`}>{task.priority}</span>

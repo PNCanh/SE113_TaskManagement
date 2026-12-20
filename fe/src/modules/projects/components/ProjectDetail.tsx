@@ -5,8 +5,8 @@ import { TaskDetailModal } from '../../tasks/components/TaskDetailModal';
 import { formatDate, STATUS_STYLES, type TaskInput } from '../projects';
 import { useProjectDetail } from '../useProjectDetail';
 import { CreateTask } from './CreateTask';
-import { FeatureFlagBadge } from './FeatureFlagSelect';
-import { FeatureFlags } from './FeatureFlags';
+import { TitleFlagBadge } from './TitleFlagSelect';
+import { TitleFlags } from './TitleFlags';
 import { ProjectMembers } from './ProjectMembers';
 
 interface ProjectDetailProps {
@@ -282,7 +282,7 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
               <button type="button" key={task.id} onClick={() => setOpenTaskId(task.id)} className="grid w-full gap-2 px-4 py-4 text-left hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_120px_110px_150px_90px] md:items-center md:gap-4">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-slate-900">{task.title}</p>
-                  {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-1" />}
+                  {task.titleFlag && <TitleFlagBadge flag={task.titleFlag} className="mt-1" />}
                   <p className="mt-0.5 truncate text-xs text-slate-500">{task.todos.length ? `Checklist ${task.todos.filter(todo => todo.isDone).length}/${task.todos.length}` : task.description || 'Chưa có mô tả'}</p>
                 </div>
                 <div><span className={`inline-flex rounded px-2 py-1 text-xs font-medium ${STATUS_STYLES[task.status]}`}>{task.status}</span></div>
@@ -300,7 +300,7 @@ export function ProjectDetail({ projectId, currentUserId, onBack, onChanged, onD
         <ProjectMembers projectId={project.id} members={project.memberList} currentUserId={currentUserId} canManage={permissions.canManage} onChanged={message => {
           if (message === 'Bạn đã rời dự án.') { onChanged(message); onBack(); } else changed(message);
         }} />
-        <FeatureFlags
+        <TitleFlags
           projectId={project.id}
           canManage={permissions.canManage}
           canEdit={permissions.canEdit}

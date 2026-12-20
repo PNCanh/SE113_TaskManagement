@@ -1,9 +1,9 @@
-// F13–F15: be/src/services/taskService.js – readTaskInput, readTodoContents, resolveFeatureFlag
+// F13–F15: be/src/services/taskService.js – readTaskInput, readTodoContents, resolveTitleFlag
 // F16–F17: be/src/services/projectAccess.js – getProjectAccess, resolveProjectMembers
 // Supabase được giả lập bằng fakeSupabase (builder ghi lại truy vấn).
 jest.mock("@be/config/supabase", () => require("./helpers/supabaseMock"));
 
-const { readTaskInput, readTodoContents, resolveFeatureFlag } = require("@be/services/taskService");
+const { readTaskInput, readTodoContents, resolveTitleFlag } = require("@be/services/taskService");
 const { getProjectAccess, resolveProjectMembers } = require("@be/services/projectAccess");
 const { fakeSupabase } = require("./helpers/fakeSupabase");
 
@@ -103,44 +103,44 @@ describe("F14 – readTodoContents(todos)", () => {
     test("F14-UTCID06 | B | todos = [] | []", () => expect(readTodoContents([])).toEqual([]));
 });
 
-describe("F15 – resolveFeatureFlag(req, projectId, value, currentFlagId)", () => {
+describe("F15 – resolveTitleFlag(req, projectId, value, currentFlagId)", () => {
     test("F15-UTCID01 | N | value = undefined | return undefined, không truy vấn DB", async () => {
         const db = fakeSupabase();
-        await expect(resolveFeatureFlag(reqWith(db), PROJECT, undefined)).resolves.toBeUndefined();
+        await expect(resolveTitleFlag(reqWith(db), PROJECT, undefined)).resolves.toBeUndefined();
         expect(db.calls).toHaveLength(0);
     });
     test("F15-UTCID02 | N | value = null | return null (gỡ flag)", async () => {
-        await expect(resolveFeatureFlag(reqWith(fakeSupabase()), PROJECT, null)).resolves.toBeNull();
+        await expect(resolveTitleFlag(reqWith(fakeSupabase()), PROJECT, null)).resolves.toBeNull();
     });
     test('F15-UTCID03 | N | value = "" | return null (gỡ flag)', async () => {
-        await expect(resolveFeatureFlag(reqWith(fakeSupabase()), PROJECT, "")).resolves.toBeNull();
+        await expect(resolveTitleFlag(reqWith(fakeSupabase()), PROJECT, "")).resolves.toBeNull();
     });
-    test('F15-UTCID04 | A | value = "abc" (không phải uuid) | throw 400 "Feature flag không hợp lệ."', async () => {
-        const error = await rejection(resolveFeatureFlag(reqWith(fakeSupabase()), PROJECT, "abc"));
+    test('F15-UTCID04 | A | value = "abc" (không phải uuid) | throw 400 "Title flag không hợp lệ."', async () => {
+        const error = await rejection(resolveTitleFlag(reqWith(fakeSupabase()), PROJECT, "abc"));
         expect(error.status).toBe(400);
-        expect(error.message).toBe("Feature flag không hợp lệ.");
+        expect(error.message).toBe("Title flag không hợp lệ.");
     });
     test("F15-UTCID05 | N | value = flag đang gắn sẵn trên task (currentFlagId) | return value, không truy vấn DB", async () => {
         const db = fakeSupabase();
-        await expect(resolveFeatureFlag(reqWith(db), PROJECT, FLAG, FLAG)).resolves.toBe(FLAG);
+        await expect(resolveTitleFlag(reqWith(db), PROJECT, FLAG, FLAG)).resolves.toBe(FLAG);
         expect(db.calls).toHaveLength(0);
     });
     test("F15-UTCID06 | N | flag thuộc dự án và đang bật | return id flag", async () => {
-        const db = fakeSupabase({ "project_feature_flags.select": { data: { id: FLAG, enabled: true } } });
-        await expect(resolveFeatureFlag(reqWith(db), PROJECT, FLAG)).resolves.toBe(FLAG);
-        const [query] = db.queries("project_feature_flags");
+        const db = fakeSupabase({ "project_title_flags.select": { data: { id: FLAG, enabled: true } } });
+        await expect(resolveTitleFlag(reqWith(db), PROJECT, FLAG)).resolves.toBe(FLAG);
+        const [query] = db.queries("project_title_flags");
         expect(query.filter("eq", "project_id")).toBe(PROJECT);
         expect(query.filter("is", "deleted_at")).toBeNull();
     });
     test('F15-UTCID07 | A | flag không thuộc dự án / đã xóa (DB trả null) | throw 400 "không thuộc dự án này"', async () => {
-        const db = fakeSupabase({ "project_feature_flags.select": { data: null } });
-        const error = await rejection(resolveFeatureFlag(reqWith(db), PROJECT, FLAG));
+        const db = fakeSupabase({ "project_title_flags.select": { data: null } });
+        const error = await rejection(resolveTitleFlag(reqWith(db), PROJECT, FLAG));
         expect(error.status).toBe(400);
         expect(error.message).toContain("không thuộc dự án này");
     });
     test('F15-UTCID08 | A | flag đang tắt | throw 400 "đang tắt"', async () => {
-        const db = fakeSupabase({ "project_feature_flags.select": { data: { id: FLAG, enabled: false } } });
-        const error = await rejection(resolveFeatureFlag(reqWith(db), PROJECT, FLAG));
+        const db = fakeSupabase({ "project_title_flags.select": { data: { id: FLAG, enabled: false } } });
+        const error = await rejection(resolveTitleFlag(reqWith(db), PROJECT, FLAG));
         expect(error.status).toBe(400);
         expect(error.message).toContain("đang tắt");
     });

@@ -3,7 +3,7 @@ import { errorMessage, projectsApi, tasksApi } from "../../../shared/api";
 import { LoadingState, Spinner } from "../../../shared/components/LoadingIndicator";
 import { useSyncEvents, useSyncSnapshot } from "../../../shared/sync/syncQueue";
 import { CreateTask } from "../../projects/components/CreateTask";
-import { FeatureFlagBadge } from "../../projects/components/FeatureFlagSelect";
+import { TitleFlagBadge } from "../../projects/components/TitleFlagSelect";
 import {
     formatDate,
     STATUS_STYLES,
@@ -293,7 +293,7 @@ export function TaskManagement({ projects, onChanged, initialAssigneeId }: TaskM
                                                 <td className="px-4 py-3">
                                                     <button type="button" onClick={() => setOpenTaskId(task.id)} className="block w-full min-w-0 text-left">
                                                         <p className="truncate text-sm font-semibold text-slate-900 hover:underline" title={task.title}>{task.title}</p>
-                                                        {task.featureFlag && <FeatureFlagBadge flag={task.featureFlag} className="mt-1" />}
+                                                        {task.titleFlag && <TitleFlagBadge flag={task.titleFlag} className="mt-1" />}
                                                         <p className="mt-1 truncate text-xs text-slate-500" title={task.description || undefined}>
                                                             {task.projectTitle} · {task.description || "Chưa có mô tả"}
                                                             {task.todos.length ? ` · Checklist ${task.todos.filter((todo) => todo.isDone).length}/${task.todos.length}` : ""}
