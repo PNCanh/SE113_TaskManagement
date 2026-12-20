@@ -1,0 +1,571 @@
+[e2e] runId=mxw4ckk6: đã tạo và đăng nhập 8 tài khoản kiểm thử.
+
+Running 229 tests using 1 worker
+
+  ok   1 [api] › e2e\tests\api\01-auth.spec.ts:16:3 › AUTH – Mật khẩu › ST-AUTH-21 | Quên mật khẩu với email hợp lệ | 200, thông báo trung lập (316ms)
+  ok   2 [api] › e2e\tests\api\01-auth.spec.ts:22:3 › AUTH – Mật khẩu › ST-AUTH-22 | Quên mật khẩu email sai định dạng | 400 (10ms)
+  ok   3 [api] › e2e\tests\api\01-auth.spec.ts:27:3 › AUTH – Mật khẩu › ST-AUTH-23 | Đặt lại mật khẩu với mã khôi phục không hợp lệ | 401 (8ms)
+  ok   4 [api] › e2e\tests\api\01-auth.spec.ts:34:3 › AUTH – Mật khẩu › ST-AUTH-24 | Đổi Google auth_code không hợp lệ | 401 (11ms)
+  ok   5 [api] › e2e\tests\api\01-auth.spec.ts:39:3 › AUTH – Mật khẩu › ST-AUTH-25 | Khởi tạo đăng nhập Google trả URL nhà cung cấp (13ms)
+  ok   6 [api] › e2e\tests\api\01-auth.spec.ts:49:3 › AUTH – Mật khẩu › ST-AUTH-26 | Đổi mật khẩu sai mật khẩu hiện tại | 400 (906ms)
+  ok   7 [api] › e2e\tests\api\01-auth.spec.ts:57:3 › AUTH – Mật khẩu › ST-AUTH-27 | Đổi mật khẩu: xác nhận không khớp | 400 (554ms)
+  ok   8 [api] › e2e\tests\api\01-auth.spec.ts:65:3 › AUTH – Mật khẩu › ST-AUTH-28 | Đổi mật khẩu hợp lệ | đăng nhập bằng mật khẩu mới được, mật khẩu cũ bị từ chối (4.1s)
+  -    9 [api] › e2e\tests\api\01-auth.spec.ts:86:8 › AUTH – Mật khẩu › ST-AUTH-31 | Quên mật khẩu: nhận email, bấm liên kết, đặt mật khẩu mới, đăng nhập bằng mật khẩu mới
+  -   10 [api] › e2e\tests\api\01-auth.spec.ts:89:8 › AUTH – Mật khẩu › ST-AUTH-33 | Tài khoản Google chưa có mật khẩu đặt mật khẩu lần đầu trong Hồ sơ & Cài đặt
+  -   11 [api] › e2e\tests\api\01-auth.spec.ts:92:8 › AUTH – Mật khẩu › ST-AUTH-34 | Gửi yêu cầu quên mật khẩu liên tục → 429 'Bạn thao tác quá nhanh…'
+  ok  12 [api] › e2e\tests\api\01-auth.spec.ts:98:3 › AUTH – Phiên đăng nhập › ST-AUTH-14 | Gọi API bảo vệ không có token | 401 (13ms)
+  ok  13 [api] › e2e\tests\api\01-auth.spec.ts:103:3 › AUTH – Phiên đăng nhập › ST-AUTH-15 | Token giả mạo | 401 (264ms)
+  ok  14 [api] › e2e\tests\api\01-auth.spec.ts:108:3 › AUTH – Phiên đăng nhập › ST-AUTH-16 | Header Authorization không phải Bearer | 401 (10ms)
+  ok  15 [api] › e2e\tests\api\01-auth.spec.ts:113:3 › AUTH – Phiên đăng nhập › ST-AUTH-17 | Làm mới phiên bằng refresh token hợp lệ | 200 + token mới (1.2s)
+  ok  16 [api] › e2e\tests\api\01-auth.spec.ts:122:3 › AUTH – Phiên đăng nhập › ST-AUTH-18 | Refresh token không hợp lệ | 401 (270ms)
+  ok  17 [api] › e2e\tests\api\01-auth.spec.ts:127:3 › AUTH – Phiên đăng nhập › ST-AUTH-19 | Đăng xuất thu hồi refresh token (refresh lại → 401) (1.9s)
+  x   18 [api] › e2e\tests\api\01-auth.spec.ts:136:3 › AUTH – Phiên đăng nhập › ST-AUTH-20 | Đăng xuất khi access token đã hết hạn/không hợp lệ vẫn thành công (308ms)
+  ok  19 [api] › e2e\tests\api\01-auth.spec.ts:145:3 › AUTH – Đăng ký › ST-AUTH-08 | Đăng ký thiếu họ tên | 400 (49ms)
+  ok  20 [api] › e2e\tests\api\01-auth.spec.ts:151:3 › AUTH – Đăng ký › ST-AUTH-09 | Đăng ký mật khẩu 7 ký tự (biên dưới - 1) | 400 (19ms)
+  ok  21 [api] › e2e\tests\api\01-auth.spec.ts:157:3 › AUTH – Đăng ký › ST-AUTH-10 | Đăng ký mật khẩu 73 ký tự (biên trên + 1) | 400 (17ms)
+  ok  22 [api] › e2e\tests\api\01-auth.spec.ts:163:3 › AUTH – Đăng ký › ST-AUTH-11 | Đăng ký xác nhận mật khẩu không khớp | 400 (17ms)
+  ok  23 [api] › e2e\tests\api\01-auth.spec.ts:171:3 › AUTH – Đăng ký › ST-AUTH-12 | Đăng ký email sai định dạng | 400 (13ms)
+  ok  24 [api] › e2e\tests\api\01-auth.spec.ts:176:3 › AUTH – Đăng ký › ST-AUTH-13 | Đăng ký email đã tồn tại | 409 EMAIL_EXISTS (hoặc phản hồi chống dò email) (279ms)
+  -   25 [api] › e2e\tests\api\01-auth.spec.ts:188:8 › AUTH – Đăng ký › ST-AUTH-29 | Đăng ký tài khoản mới bằng email thật → nhận email xác thực, bấm liên kết rồi đăng nhập được
+  ok  26 [api] › e2e\tests\api\01-auth.spec.ts:194:3 › AUTH – Đăng nhập › ST-AUTH-01 | Đăng nhập email + mật khẩu đúng (615ms)
+  ok  27 [api] › e2e\tests\api\01-auth.spec.ts:202:3 › AUTH – Đăng nhập › ST-AUTH-02 | Đăng nhập email viết HOA vẫn nhận (không phân biệt hoa/thường) (616ms)
+  ok  28 [api] › e2e\tests\api\01-auth.spec.ts:208:3 › AUTH – Đăng nhập › ST-AUTH-03 | Sai mật khẩu | 401 'Email hoặc mật khẩu không đúng.' (346ms)
+  ok  29 [api] › e2e\tests\api\01-auth.spec.ts:214:3 › AUTH – Đăng nhập › ST-AUTH-04 | Email chưa đăng ký | 401 (không lộ email tồn tại) (271ms)
+  ok  30 [api] › e2e\tests\api\01-auth.spec.ts:220:3 › AUTH – Đăng nhập › ST-AUTH-05 | Bỏ trống mật khẩu | 400 (11ms)
+  ok  31 [api] › e2e\tests\api\01-auth.spec.ts:225:3 › AUTH – Đăng nhập › ST-AUTH-06 | Email sai định dạng | 400 (19ms)
+  ok  32 [api] › e2e\tests\api\01-auth.spec.ts:230:3 › AUTH – Đăng nhập › ST-AUTH-07 | Body JSON hỏng | 400 'Dữ liệu JSON không hợp lệ.' (9ms)
+  -   33 [api] › e2e\tests\api\01-auth.spec.ts:236:8 › AUTH – Đăng nhập › ST-AUTH-30 | Đăng nhập tài khoản chưa xác thực email → 403 'Email chưa được xác thực…'
+  -   34 [api] › e2e\tests\api\01-auth.spec.ts:239:8 › AUTH – Đăng nhập › ST-AUTH-32 | Đăng nhập bằng Google lần đầu → tạo hồ sơ (auth_provider = google) và vào trang chủ
+  ok  35 [api] › e2e\tests\api\02-profile-project.spec.ts:11:3 › PROF – Hồ sơ cá nhân › ST-PROF-01 | Xem hồ sơ của mình (530ms)
+  ok  36 [api] › e2e\tests\api\02-profile-project.spec.ts:17:3 › PROF – Hồ sơ cá nhân › ST-PROF-02 | Cập nhật họ tên (có khoảng trắng đầu/cuối) | được trim (1.6s)
+  ok  37 [api] › e2e\tests\api\02-profile-project.spec.ts:25:3 › PROF – Hồ sơ cá nhân › ST-PROF-03 | Họ tên rỗng | 400 (547ms)
+  ok  38 [api] › e2e\tests\api\02-profile-project.spec.ts:30:3 › PROF – Hồ sơ cá nhân › ST-PROF-04 | Họ tên 121 ký tự (biên trên + 1) | 400 (536ms)
+  ok  39 [api] › e2e\tests\api\02-profile-project.spec.ts:35:3 › PROF – Hồ sơ cá nhân › ST-PROF-05 | Họ tên đúng 120 ký tự (biên trên) | 200 (1.6s)
+  ok  40 [api] › e2e\tests\api\02-profile-project.spec.ts:42:3 › PROF – Hồ sơ cá nhân › ST-PROF-06 | avatarUrl không phải http(s) | 400 (528ms)
+  ok  41 [api] › e2e\tests\api\02-profile-project.spec.ts:48:3 › PROF – Hồ sơ cá nhân › ST-PROF-07 | Bật/tắt cài đặt thông báo (boolean) (1.6s)
+  ok  42 [api] › e2e\tests\api\02-profile-project.spec.ts:57:3 › PROF – Hồ sơ cá nhân › ST-PROF-08 | notifyInApp không phải boolean | 400 (526ms)
+  ok  43 [api] › e2e\tests\api\02-profile-project.spec.ts:62:3 › PROF – Hồ sơ cá nhân › ST-PROF-09 | Body rỗng | 400 'Không có thông tin nào để cập nhật.' (522ms)
+  ok  44 [api] › e2e\tests\api\02-profile-project.spec.ts:68:3 › PROF – Hồ sơ cá nhân › ST-PROF-10 | Không thể tự nâng quyền admin qua PATCH /me (trường lạ bị bỏ qua) (1.3s)
+  ok  45 [api] › e2e\tests\api\02-profile-project.spec.ts:82:3 › PRJ – Dự án › ST-PRJ-01 | Tạo dự án hợp lệ | 201, người tạo là Chủ dự án, tiến độ 0% (1.5s)
+  ok  46 [api] › e2e\tests\api\02-profile-project.spec.ts:91:3 › PRJ – Dự án › ST-PRJ-02 | Tạo dự án thiếu tên | 400 (534ms)
+  ok  47 [api] › e2e\tests\api\02-profile-project.spec.ts:96:3 › PRJ – Dự án › ST-PRJ-03 | Ngày kết thúc trước ngày bắt đầu | 400 (537ms)
+  ok  48 [api] › e2e\tests\api\02-profile-project.spec.ts:102:3 › PRJ – Dự án › ST-PRJ-04 | Ngày kết thúc = ngày bắt đầu (biên) | 201 (1.4s)
+  ok  49 [api] › e2e\tests\api\02-profile-project.spec.ts:107:3 › PRJ – Dự án › ST-PRJ-05 | Ngày sai định dạng (31/12/2026) | 400 (530ms)
+  ok  50 [api] › e2e\tests\api\02-profile-project.spec.ts:112:3 › PRJ – Dự án › ST-PRJ-06 | Ngày không tồn tại (2026-02-30) | 400 (555ms)
+  ok  51 [api] › e2e\tests\api\02-profile-project.spec.ts:117:3 › PRJ – Dự án › ST-PRJ-07 | Tạo dự án kèm thành viên theo email | thành viên có vai trò 'member' (1.9s)
+  ok  52 [api] › e2e\tests\api\02-profile-project.spec.ts:124:3 › PRJ – Dự án › ST-PRJ-08 | Tạo dự án với thành viên không tồn tại | 404, không tạo dự án dở dang (1.9s)
+  ok  53 [api] › e2e\tests\api\02-profile-project.spec.ts:132:3 › PRJ – Dự án › ST-PRJ-09 | members không phải mảng | 400 (583ms)
+  ok  54 [api] › e2e\tests\api\02-profile-project.spec.ts:137:3 › PRJ – Dự án › ST-PRJ-10 | Danh sách dự án chỉ gồm dự án mình tham gia (3.4s)
+  ok  55 [api] › e2e\tests\api\02-profile-project.spec.ts:146:3 › PRJ – Dự án › ST-PRJ-11 | Người ngoài xem chi tiết dự án | 404 (2.1s)
+  ok  56 [api] › e2e\tests\api\02-profile-project.spec.ts:151:3 › PRJ – Dự án › ST-PRJ-12 | projectId không phải UUID | 404 (532ms)
+  ok  57 [api] › e2e\tests\api\02-profile-project.spec.ts:155:3 › PRJ – Dự án › ST-PRJ-13 | Chi tiết dự án trả quyền đúng theo vai trò (owner/admin/member/viewer) (10.4s)
+  ok  58 [api] › e2e\tests\api\02-profile-project.spec.ts:170:3 › PRJ – Dự án › ST-PRJ-14 | Quản lý (admin dự án) sửa tên/mô tả dự án | 200 (4.5s)
+  ok  59 [api] › e2e\tests\api\02-profile-project.spec.ts:177:3 › PRJ – Dự án › ST-PRJ-15 | Thành viên sửa dự án | 403 (3.7s)
+  ok  60 [api] › e2e\tests\api\02-profile-project.spec.ts:182:3 › PRJ – Dự án › ST-PRJ-16 | PATCH chỉ endDate trước startDate hiện có | 400 (2.1s)
+  ok  61 [api] › e2e\tests\api\02-profile-project.spec.ts:189:3 › PRJ – Dự án › ST-PRJ-17 | PATCH body rỗng | 400 (2.2s)
+  ok  62 [api] › e2e\tests\api\02-profile-project.spec.ts:194:3 › PRJ – Dự án › ST-PRJ-18 | Lưu trữ / bỏ lưu trữ dự án; lọc archived=true|false|all (10.0s)
+  ok  63 [api] › e2e\tests\api\02-profile-project.spec.ts:212:3 › PRJ – Dự án › ST-PRJ-19 | Thành viên lưu trữ dự án | 403 (3.8s)
+  ok  64 [api] › e2e\tests\api\02-profile-project.spec.ts:217:3 › PRJ – Dự án › ST-PRJ-20 | Dự án đã lưu trữ: không thêm được công việc mới | 400 (3.8s)
+  x   65 [api] › e2e\tests\api\02-profile-project.spec.ts:226:3 › PRJ – Dự án › ST-PRJ-21 | Dự án đã lưu trữ là chỉ xem: sửa công việc cũ phải bị từ chối (6.2s)
+  ok  66 [api] › e2e\tests\api\02-profile-project.spec.ts:234:3 › PRJ – Dự án › ST-PRJ-22 | Quản lý (admin dự án) xóa dự án | 403 (3.8s)
+  ok  67 [api] › e2e\tests\api\02-profile-project.spec.ts:239:3 › PRJ – Dự án › ST-PRJ-23 | Chủ dự án xóa dự án | 204, xem lại → 404 (xóa kèm công việc) (5.4s)
+  ok  68 [api] › e2e\tests\api\02-profile-project.spec.ts:247:3 › PRJ – Dự án › ST-PRJ-24 | Tiến độ dự án = số task Hoàn thành / tổng (làm tròn) (6.4s)
+  ok  69 [api] › e2e\tests\api\02-profile-project.spec.ts:256:3 › PRJ – Dự án › ST-PRJ-25 | Tìm dự án theo từ khóa q (không phân biệt hoa thường) (2.7s)
+  ok  70 [api] › e2e\tests\api\02-profile-project.spec.ts:263:3 › PRJ – Dự án › ST-PRJ-26 | Admin hệ thống xem mọi dự án (scope=all); user thường bị bỏ qua scope (3.2s)
+  ok  71 [api] › e2e\tests\api\02-profile-project.spec.ts:277:3 › MEM – Thành viên dự án › ST-MEM-01 | Chủ dự án thêm thành viên theo email với vai trò viewer | 201 (2.9s)
+  ok  72 [api] › e2e\tests\api\02-profile-project.spec.ts:284:3 › MEM – Thành viên dự án › ST-MEM-02 | Thêm thành viên đã có | 409 (4.0s)
+  ok  73 [api] › e2e\tests\api\02-profile-project.spec.ts:289:3 › MEM – Thành viên dự án › ST-MEM-03 | Thêm thành viên vai trò 'owner' | 400 (2.1s)
+  ok  74 [api] › e2e\tests\api\02-profile-project.spec.ts:294:3 › MEM – Thành viên dự án › ST-MEM-04 | Thêm thành viên vai trò không hợp lệ ('boss') | 400 (2.1s)
+  ok  75 [api] › e2e\tests\api\02-profile-project.spec.ts:299:3 › MEM – Thành viên dự án › ST-MEM-05 | Thêm email không tồn tại | 404 (2.4s)
+  ok  76 [api] › e2e\tests\api\02-profile-project.spec.ts:304:3 › MEM – Thành viên dự án › ST-MEM-06 | Thiếu cả userId và email | 400 (2.2s)
+  ok  77 [api] › e2e\tests\api\02-profile-project.spec.ts:309:3 › MEM – Thành viên dự án › ST-MEM-07 | Thành viên thường thêm người khác | 403 (3.9s)
+  ok  78 [api] › e2e\tests\api\02-profile-project.spec.ts:314:3 › MEM – Thành viên dự án › ST-MEM-08 | Đổi vai trò member → admin | 200 (4.3s)
+  ok  79 [api] › e2e\tests\api\02-profile-project.spec.ts:321:3 › MEM – Thành viên dự án › ST-MEM-09 | Đổi vai trò của chủ dự án | 403 (3.7s)
+  ok  80 [api] › e2e\tests\api\02-profile-project.spec.ts:327:3 › MEM – Thành viên dự án › ST-MEM-10 | Chuyển thành viên thành owner | 400 (3.8s)
+  ok  81 [api] › e2e\tests\api\02-profile-project.spec.ts:333:3 › MEM – Thành viên dự án › ST-MEM-11 | Đổi vai trò người không phải thành viên | 404 (2.1s)
+  ok  82 [api] › e2e\tests\api\02-profile-project.spec.ts:339:3 › MEM – Thành viên dự án › ST-MEM-12 | Quản lý xóa thành viên | 204, thành viên mất quyền xem dự án (6.7s)
+  ok  83 [api] › e2e\tests\api\02-profile-project.spec.ts:345:3 › MEM – Thành viên dự án › ST-MEM-13 | Xóa chủ dự án khỏi dự án | 403 (3.9s)
+  ok  84 [api] › e2e\tests\api\02-profile-project.spec.ts:350:3 › MEM – Thành viên dự án › ST-MEM-14 | Thành viên tự rời dự án | 204 (5.0s)
+  ok  85 [api] › e2e\tests\api\02-profile-project.spec.ts:356:3 › MEM – Thành viên dự án › ST-MEM-15 | Thành viên thường xóa thành viên khác | 403 (5.3s)
+  ok  86 [api] › e2e\tests\api\02-profile-project.spec.ts:361:3 › MEM – Thành viên dự án › ST-MEM-16 | Xem danh sách thành viên (người xem cũng xem được) (3.7s)
+  ok  87 [api] › e2e\tests\api\02-profile-project.spec.ts:369:3 › MEM – Thành viên dự án › ST-MEM-17 | Tìm người dùng để mời: loại người đã là thành viên (projectId) (4.8s)
+  ok  88 [api] › e2e\tests\api\02-profile-project.spec.ts:379:3 › MEM – Thành viên dự án › ST-MEM-18 | Tìm người dùng với từ khóa < 2 ký tự | danh sách rỗng (526ms)
+  ok  89 [api] › e2e\tests\api\03-task.spec.ts:18:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-01 | Tạo công việc chỉ có tiêu đề | mặc định 'Cần làm', 'Trung bình' (1.4s)
+  ok  90 [api] › e2e\tests\api\03-task.spec.ts:24:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-02 | Tạo công việc đầy đủ (nhãn tiếng Việt, hạn, người thực hiện, checklist) (2.1s)
+  ok  91 [api] › e2e\tests\api\03-task.spec.ts:44:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-03 | Tiêu đề rỗng | 400 (807ms)
+  ok  92 [api] › e2e\tests\api\03-task.spec.ts:48:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-04 | Tiêu đề 300 ký tự (biên) | 201; 301 ký tự → 400 (2.1s)
+  ok  93 [api] › e2e\tests\api\03-task.spec.ts:53:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-05 | Trạng thái không hợp lệ | 400 (808ms)
+  ok  94 [api] › e2e\tests\api\03-task.spec.ts:57:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-06 | Độ ưu tiên không hợp lệ | 400 (784ms)
+  ok  95 [api] › e2e\tests\api\03-task.spec.ts:61:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-07 | Hạn chót sai định dạng | 400 (795ms)
+  ok  96 [api] › e2e\tests\api\03-task.spec.ts:65:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-08 | Giao việc cho người không thuộc dự án | 400 (1.1s)
+  ok  97 [api] › e2e\tests\api\03-task.spec.ts:69:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-09 | Người xem (viewer) tạo công việc | 403 (806ms)
+  ok  98 [api] › e2e\tests\api\03-task.spec.ts:73:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-10 | Người ngoài tạo công việc | 404 (783ms)
+  ok  99 [api] › e2e\tests\api\03-task.spec.ts:77:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-11 | Xem chi tiết công việc kèm quyền theo vai trò (4.9s)
+  ok 100 [api] › e2e\tests\api\03-task.spec.ts:88:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-12 | Chuyển trạng thái | 'Hoàn thành' ghi completedAt; mở lại → xóa completedAt (5.1s)
+  ok 101 [api] › e2e\tests\api\03-task.spec.ts:99:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-13 | Chuyển đủ 4 trạng thái todo | in_progress→blocked→done (state transition) (8.9s)
+  ok 102 [api] › e2e\tests\api\03-task.spec.ts:108:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-14 | Đổi người thực hiện (thêm/bớt) và xóa hạn chót (dueDate = null) (4.5s)
+  ok 103 [api] › e2e\tests\api\03-task.spec.ts:116:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-15 | PATCH body rỗng | 400 (2.7s)
+  ok 104 [api] › e2e\tests\api\03-task.spec.ts:121:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-16 | Viewer sửa công việc | 403 'Bạn chỉ có quyền xem trong dự án này.' (2.7s)
+  ok 105 [api] › e2e\tests\api\03-task.spec.ts:128:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-17 | Thành viên xóa công việc do người khác tạo | 403 (2.6s)
+  ok 106 [api] › e2e\tests\api\03-task.spec.ts:133:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-18 | Thành viên xóa công việc do mình tạo | 204 (3.7s)
+  ok 107 [api] › e2e\tests\api\03-task.spec.ts:139:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-19 | Quản lý xóa công việc của người khác | 204 (2.9s)
+  ok 108 [api] › e2e\tests\api\03-task.spec.ts:144:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-20 | taskId không tồn tại / không phải UUID | 404 (1.3s)
+  ok 109 [api] › e2e\tests\api\03-task.spec.ts:149:3 › TSK – Tạo / sửa / xóa công việc › ST-TSK-21 | Danh sách công việc theo dự án (GET /projects/:id/tasks) (2.4s)
+  ok 110 [api] › e2e\tests\api\03-task.spec.ts:182:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-01 | Lọc theo trạng thái (blocked) (832ms)
+  ok 111 [api] › e2e\tests\api\03-task.spec.ts:186:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-02 | Lọc theo độ ưu tiên bằng nhãn tiếng Việt (Khẩn cấp) (800ms)
+  ok 112 [api] › e2e\tests\api\03-task.spec.ts:190:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-03 | due=overdue: hạn < hôm nay và chưa Hoàn thành (832ms)
+  ok 113 [api] › e2e\tests\api\03-task.spec.ts:194:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-04 | due=today (792ms)
+  ok 114 [api] › e2e\tests\api\03-task.spec.ts:198:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-05 | due=upcoming: từ hôm nay đến +7 ngày (biên 7 có, 8 không) (848ms)
+  ok 115 [api] › e2e\tests\api\03-task.spec.ts:203:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-06 | Lọc theo người thực hiện (assigneeId) (1.1s)
+  ok 116 [api] › e2e\tests\api\03-task.spec.ts:207:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-07 | mine=true: việc được giao hoặc do mình tạo (1.3s)
+  ok 117 [api] › e2e\tests\api\03-task.spec.ts:211:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-08 | Tìm theo từ khóa trong tiêu đề (813ms)
+  ok 118 [api] › e2e\tests\api\03-task.spec.ts:215:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-09 | Sắp xếp mặc định theo hạn chót tăng dần, không hạn ở cuối (813ms)
+  ok 119 [api] › e2e\tests\api\03-task.spec.ts:223:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-10 | sort=priority: Khẩn cấp đứng đầu (804ms)
+  ok 120 [api] › e2e\tests\api\03-task.spec.ts:228:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-11 | Phân trang page=2,pageSize=2 | meta đúng (805ms)
+  ok 121 [api] › e2e\tests\api\03-task.spec.ts:234:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-12 | pageSize vượt 100 | bị giới hạn 100 (829ms)
+  ok 122 [api] › e2e\tests\api\03-task.spec.ts:238:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-13 | projectId không hợp lệ | 400; status không hợp lệ → 400 (1.1s)
+  ok 123 [api] › e2e\tests\api\03-task.spec.ts:243:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-14 | Người ngoài lọc theo projectId của dự án khác | danh sách rỗng (RLS) (799ms)
+  ok 124 [api] › e2e\tests\api\03-task.spec.ts:249:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-15 | Không truyền projectId: bỏ dự án đã lưu trữ, trừ khi includeArchived=true (6.8s)
+  x  125 [api] › e2e\tests\api\03-task.spec.ts:261:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-16 | Từ khóa chứa ký tự đại diện '_' phải được hiểu theo nghĩa đen (822ms)
+  ok 126 [api] › e2e\tests\api\03-task.spec.ts:276:3 › TODO – Checklist › ST-TODO-01 | Thêm mục checklist | vị trí tăng dần (3.2s)
+  ok 127 [api] › e2e\tests\api\03-task.spec.ts:283:3 › TODO – Checklist › ST-TODO-02 | Nội dung rỗng | 400; 501 ký tự → 400; 500 ký tự → 201 (5.6s)
+  ok 128 [api] › e2e\tests\api\03-task.spec.ts:290:3 › TODO – Checklist › ST-TODO-03 | Đánh dấu hoàn thành / bỏ hoàn thành (4.9s)
+  ok 129 [api] › e2e\tests\api\03-task.spec.ts:300:3 › TODO – Checklist › ST-TODO-04 | Sửa nội dung mục checklist (3.3s)
+  ok 130 [api] › e2e\tests\api\03-task.spec.ts:307:3 › TODO – Checklist › ST-TODO-05 | position âm / không phải số nguyên | 400 (4.3s)
+  ok 131 [api] › e2e\tests\api\03-task.spec.ts:313:3 › TODO – Checklist › ST-TODO-06 | isDone không phải boolean | 400 (3.0s)
+  ok 132 [api] › e2e\tests\api\03-task.spec.ts:318:3 › TODO – Checklist › ST-TODO-07 | Mục checklist không thuộc công việc | 404 (4.3s)
+  ok 133 [api] › e2e\tests\api\03-task.spec.ts:324:3 › TODO – Checklist › ST-TODO-08 | Xóa mục checklist | 204 (4.5s)
+  ok 134 [api] › e2e\tests\api\03-task.spec.ts:332:3 › TODO – Checklist › ST-TODO-09 | Viewer thêm/sửa/xóa checklist | 403 (5.7s)
+  ok 135 [api] › e2e\tests\api\03-task.spec.ts:340:3 › TODO – Checklist › ST-TODO-10 | todos khi tạo task không phải mảng | 400 (805ms)
+  ok 136 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:22:3 › FF – Feature flag theo dự án › ST-FF-01 | Tạo flag chỉ có tên | key tự sinh không dấu, mặc định tắt (1.3s)
+  ok 137 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:28:3 › FF – Feature flag theo dự án › ST-FF-02 | Tạo flag trùng tên | key tự thêm hậu tố -2 (3.2s)
+  ok 138 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:35:3 › FF – Feature flag theo dự án › ST-FF-03 | key tường minh không hợp lệ ('-abc', chữ hoa có dấu cách) | 400 (2.3s)
+  ok 139 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:40:3 › FF – Feature flag theo dự án › ST-FF-04 | key tường minh trùng | 409 (2.7s)
+  x  140 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:47:3 › FF – Feature flag theo dự án › ST-FF-05 | Tạo lại flag với key của flag ĐÃ XÓA | được phép (201) (4.3s)
+  ok 141 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:55:3 › FF – Feature flag theo dự án › ST-FF-06 | Tên rỗng | 400; tên 201 ký tự → 400 (2.2s)
+  ok 142 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:60:3 › FF – Feature flag theo dự án › ST-FF-07 | Thành viên (member) tạo flag | 403; quản lý tạo flag → 201 (2.5s)
+  ok 143 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:65:3 › FF – Feature flag theo dự án › ST-FF-08 | Member bật/tắt flag | 200; viewer → 403 (4.0s)
+  ok 144 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:73:3 › FF – Feature flag theo dự án › ST-FF-09 | Xem flag theo id hoặc key; danh sách sắp theo tên, không gồm flag đã xóa (9.8s)
+  ok 145 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:93:3 › FF – Feature flag theo dự án › ST-FF-10 | Gắn flag đang bật cho công việc | 201; flag đang tắt → 400 (5.3s)
+  ok 146 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:103:3 › FF – Feature flag theo dự án › ST-FF-11 | Gắn flag của dự án khác | 400 (3.8s)
+  ok 147 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:110:3 › FF – Feature flag theo dự án › ST-FF-12 | Xóa mềm flag: công việc đã gắn vẫn giữ flag (deleted=true), sửa task vẫn giữ được flag cũ (9.8s)
+  ok 148 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:128:3 › FF – Feature flag theo dự án › ST-FF-13 | Member xóa flag | 403; flag không tồn tại → 404 (3.7s)
+  ok 149 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:134:3 › FF – Feature flag theo dự án › ST-FF-14 | Người ngoài xem flag của dự án | 404 (795ms)
+  ok 150 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:160:3 › NTF – Thông báo › ST-NTF-01 | Được giao việc | nhận thông báo 'task_assigned' (1.4s)
+  ok 151 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:167:3 › NTF – Thông báo › ST-NTF-02 | Sinh thông báo trễ hạn (task_overdue) và cận hạn ≤ 1 ngày (task_due_soon); +5 ngày thì không (1.1s)
+  ok 152 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:176:3 › NTF – Thông báo › ST-NTF-03 | Người khác đổi trạng thái việc mình được giao | 'task_status_changed' (3.0s)
+  ok 153 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:182:3 › NTF – Thông báo › ST-NTF-04 | Tự mình sửa việc | không tự nhận thông báo (4.2s)
+  ok 154 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:189:3 › NTF – Thông báo › ST-NTF-05 | Bị gỡ khỏi việc | 'task_unassigned' (4.8s)
+  ok 155 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:196:3 › NTF – Thông báo › ST-NTF-06 | Việc bị xóa | người được giao nhận 'task_deleted' (4.8s)
+  ok 156 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:203:3 › NTF – Thông báo › ST-NTF-07 | Đánh dấu đã đọc / chưa đọc 1 thông báo; unread-count thay đổi tương ứng (5.8s)
+  ok 157 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:219:3 › NTF – Thông báo › ST-NTF-08 | Đánh dấu tất cả đã đọc | unreadCount = 0 (2.2s)
+  ok 158 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:228:3 › NTF – Thông báo › ST-NTF-09 | Xóa thông báo | 204, không còn trong danh sách (3.2s)
+  ok 159 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:234:3 › NTF – Thông báo › ST-NTF-10 | Không đọc/sửa được thông báo của người khác | 404 (5.1s)
+  ok 160 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:242:3 › NTF – Thông báo › ST-NTF-11 | Tắt 'Thông báo trong ứng dụng' | không nhận thông báo mới (8.1s)
+  -  161 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:254:8 › NTF – Thông báo › ST-NTF-12 | Tác vụ nền quét hạn chót định kỳ (DEADLINE_SCAN_MINUTES) sinh thông báo cận hạn / trễ hạn cho mọi người dùng
+  -  162 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:258:8 › NTF – Thông báo › ST-NTF-13 | Nhận thông báo qua email khi bật 'Nhận thông báo qua email'
+  ok 163 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:265:3 › SRCH – Tìm kiếm toàn cục › ST-SRCH-01 | Tìm theo tên dự án và tên công việc trong dự án mình tham gia (6.4s)
+  ok 164 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:274:3 › SRCH – Tìm kiếm toàn cục › ST-SRCH-02 | Không thấy dự án/công việc của dự án mình không tham gia (4.4s)
+  ok 165 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:283:3 › SRCH – Tìm kiếm toàn cục › ST-SRCH-03 | Tìm người dùng theo email (1.2s)
+  ok 166 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:289:3 › SRCH – Tìm kiếm toàn cục › ST-SRCH-04 | Từ khóa 1 ký tự | kết quả rỗng; limit tối đa 10 (1.7s)
+  ok 167 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:298:3 › SRCH – Tìm kiếm toàn cục › ST-SRCH-05 | Từ khóa chứa ký tự đặc biệt PostgREST (',', '(', ')') không gây lỗi 500 (1.2s)
+  ok 168 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:310:3 › ADM – Quản trị người dùng › ST-ADM-01 | User thường gọi API quản trị | 403 (527ms)
+  ok 169 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:314:3 › ADM – Quản trị người dùng › ST-ADM-02 | Admin xem danh sách, lọc theo từ khóa (795ms)
+  ok 170 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:321:3 › ADM – Quản trị người dùng › ST-ADM-03 | Admin xem chi tiết 1 user; id không hợp lệ | 400 (1.3s)
+  ok 171 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:328:3 › ADM – Quản trị người dùng › ST-ADM-04 | Admin tạo tài khoản trùng email | 409 (1.0s)
+  ok 172 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:333:3 › ADM – Quản trị người dùng › ST-ADM-05 | Admin tạo tài khoản dữ liệu sai (email sai, mật khẩu 7 ký tự) | 400 (1.0s)
+  ok 173 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:342:3 › ADM – Quản trị người dùng › ST-ADM-06 | Admin tạo tài khoản vai trò Admin | user mới có roleCode=admin (1.4s)
+  ok 174 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:349:3 › ADM – Quản trị người dùng › ST-ADM-07 | Admin tự hạ quyền / tự khóa / tự xóa mình | 403 (2.1s)
+  x  175 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:357:3 › ADM – Quản trị người dùng › ST-ADM-08 | Khóa tài khoản: token cũ bị từ chối; đăng nhập lại | 403 'Tài khoản đã bị khóa.' (1.6s)
+  ok 176 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:371:3 › ADM – Quản trị người dùng › ST-ADM-09 | Mở khóa tài khoản | đăng nhập lại được (2.1s)
+  ok 177 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:380:3 › ADM – Quản trị người dùng › ST-ADM-10 | Xóa mềm tài khoản | status deleted, không thể đăng nhập; lọc status=deleted thấy user (3.1s)
+  ok 178 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:392:3 › ADM – Quản trị người dùng › ST-ADM-11 | Tài khoản bị xóa không được thêm vào dự án | 404 (2.5s)
+  ok 179 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:398:3 › ADM – Quản trị người dùng › ST-ADM-12 | Cập nhật không có trường nào | 400; giá trị status không hợp lệ → 400 (1.6s)
+  ok 180 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:407:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-01 | Gọi thẳng Supabase REST bằng token user không đọc được dữ liệu dự án người khác (RLS) (4.1s)
+  ok 181 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:422:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-02 | CORS chỉ cho phép origin đã khai báo (31ms)
+  ok 182 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:429:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-03 | Callback OAuth không mở chuyển hướng tới domain lạ (open redirect) (15ms)
+  ok 183 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:436:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-04 | Đường dẫn API không tồn tại | 404 JSON (12ms)
+[WebServer] [PATCH /api/me] request entity too large PayloadTooLargeError: request entity too large
+[WebServer]     at readStream (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\raw-body\index.js:163:17)
+[WebServer]     at getRawBody (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\raw-body\index.js:116:12)
+[WebServer]     at read (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\body-parser\lib\read.js:134:3)
+[WebServer]     at jsonParser (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\body-parser\lib\types\json.js:60:5)
+[WebServer]     at Layer.handleRequest (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\router\lib\layer.js:152:17)
+[WebServer]     at trimPrefix (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\router\index.js:342:13)
+[WebServer]     at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\router\index.js:297:9
+[WebServer]     at processParams (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\router\index.js:582:12)
+[WebServer]     at next (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\router\index.js:291:5)
+[WebServer]     at cors (D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\be\node_modules\cors\lib\index.js:188:7)
+  x  184 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:444:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-05 | Body JSON > 1MB | 413 (không phải 500) (61ms)
+  ok 185 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:449:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-06 | Viewer gọi trực tiếp API xóa công việc | 403 (UI ẩn nút không đủ, BE phải chặn) (7.0s)
+  ok 186 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:456:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-07 | Dữ liệu đầu vào chứa HTML/script được lưu nguyên văn (FE render dạng text) (4.0s)
+  ok 187 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:467:3 › NFR – Phi chức năng › ST-NFR-01 | GET /health < 200ms (16ms)
+  ok 188 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:475:3 › NFR – Phi chức năng › ST-NFR-02 | GET /projects < 2s; GET /tasks?pageSize=100 < 2s (3.0s)
+  ok 189 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:484:3 › NFR – Phi chức năng › ST-NFR-03 | 20 yêu cầu song song GET /me đều thành công (1.4s)
+  -  190 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:489:8 › NFR – Phi chức năng › ST-NFR-04 | Tương thích trình duyệt Firefox, Edge, Safari
+  -  191 [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:493:8 › NFR – Phi chức năng › ST-NFR-05 | Kiểm thử tải: 100 người dùng đồng thời thao tác danh sách công việc
+  ok 192 [ui] › e2e\tests\ui\ui.spec.ts:30:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-01 | Đăng nhập thành công qua form | vào trang Tổng quan (2.8s)
+  ok 193 [ui] › e2e\tests\ui\ui.spec.ts:39:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-02 | Sai mật khẩu | hiện thông báo lỗi, vẫn ở trang đăng nhập (1.2s)
+  ok 194 [ui] › e2e\tests\ui\ui.spec.ts:48:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-03 | Bỏ trống mật khẩu (chỉ khoảng trắng) | thông báo nhập đầy đủ (481ms)
+  ok 195 [ui] › e2e\tests\ui\ui.spec.ts:58:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-04 | Nút hiện/ẩn mật khẩu đổi kiểu ô nhập (430ms)
+  ok 196 [ui] › e2e\tests\ui\ui.spec.ts:68:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-05 | Truy cập trang cần đăng nhập khi chưa đăng nhập | hiện form đăng nhập (344ms)
+  ok 197 [ui] › e2e\tests\ui\ui.spec.ts:73:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-06 | Đăng xuất | về trang đăng nhập và xóa phiên (1.5s)
+  x  198 [ui] › e2e\tests\ui\ui.spec.ts:85:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-07 | Trang đăng ký: gợi ý mật khẩu phải khớp quy tắc tối thiểu 8 ký tự (10.4s)
+  ok 199 [ui] › e2e\tests\ui\ui.spec.ts:90:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-08 | Đăng ký: xác nhận mật khẩu không khớp | báo lỗi, không gọi API (633ms)
+  ok 200 [ui] › e2e\tests\ui\ui.spec.ts:102:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-09 | Đăng ký thành công (API giả lập, cần xác thực email) | thông báo kiểm tra email (595ms)
+  ok 201 [ui] › e2e\tests\ui\ui.spec.ts:126:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-10 | Quên mật khẩu: gửi email (API giả lập) | thông báo trung lập (411ms)
+  ok 202 [ui] › e2e\tests\ui\ui.spec.ts:143:3 › UI-PRJ – Dự án & công việc › UI-PRJ-01 | Tạo dự án qua form | mở trang chi tiết dự án (5.9s)
+  ok 203 [ui] › e2e\tests\ui\ui.spec.ts:157:3 › UI-PRJ – Dự án & công việc › UI-PRJ-02 | Tạo dự án ngày kết thúc trước ngày bắt đầu | bị chặn, không gửi API (1.2s)
+  ok 204 [ui] › e2e\tests\ui\ui.spec.ts:170:3 › UI-PRJ – Dự án & công việc › UI-PRJ-03 | Tạo công việc trong dự án | hiển thị trong danh sách công việc của dự án (10.4s)
+  ok 205 [ui] › e2e\tests\ui\ui.spec.ts:185:3 › UI-PRJ – Dự án & công việc › UI-PRJ-04 | Người xem (viewer) không thấy nút tạo công việc (6.0s)
+  ok 206 [ui] › e2e\tests\ui\ui.spec.ts:192:3 › UI-PRJ – Dự án & công việc › UI-PRJ-05 | Feature flag: quản lý thêm flag mới trong trang dự án (9.1s)
+  ok 207 [ui] › e2e\tests\ui\ui.spec.ts:205:3 › UI-PRJ – Dự án & công việc › UI-PRJ-06 | Chi tiết công việc: thêm và tick checklist (16.2s)
+  x  208 [ui] › e2e\tests\ui\ui.spec.ts:225:3 › UI-PRJ – Dự án & công việc › UI-PRJ-07 | Dự án đã lưu trữ: chi tiết công việc không cho sửa (chỉ xem) (20.8s)
+  -  209 [ui] › e2e\tests\ui\ui.spec.ts:237:8 › UI-PRJ – Dự án & công việc › UI-PRJ-08 | Mời thành viên bằng ô tìm kiếm người dùng trong trang thành viên dự án
+  ok 210 [ui] › e2e\tests\ui\ui.spec.ts:246:3 › UI-KAN – Bảng Kanban › UI-KAN-01 | Hiển thị 4 cột trạng thái (4.6s)
+  ok 211 [ui] › e2e\tests\ui\ui.spec.ts:252:3 › UI-KAN – Bảng Kanban › UI-KAN-02 | Kéo thả card từ 'Cần làm' sang 'Đang làm' | lưu trạng thái (10.0s)
+  ok 212 [ui] › e2e\tests\ui\ui.spec.ts:263:3 › UI-KAN – Bảng Kanban › UI-KAN-03 | Nút mũi tên chuyển card sang cột kế tiếp (thao tác bàn phím/không kéo thả) (10.0s)
+  ok 213 [ui] › e2e\tests\ui\ui.spec.ts:274:3 › UI-KAN – Bảng Kanban › UI-KAN-04 | Tìm trên bảng lọc card theo tiêu đề (6.9s)
+  ok 214 [ui] › e2e\tests\ui\ui.spec.ts:286:3 › UI-KAN – Bảng Kanban › UI-KAN-05 | Viewer: card không kéo được (draggable=false) (7.1s)
+  ok 215 [ui] › e2e\tests\ui\ui.spec.ts:298:3 › UI-TSK – Trang Công việc › UI-TSK-01 | Lọc theo trạng thái 'Hoàn thành' (7.6s)
+  ok 216 [ui] › e2e\tests\ui\ui.spec.ts:310:3 › UI-TSK – Trang Công việc › UI-TSK-02 | Nút 'Hoàn thành' đổi trạng thái ngay (optimistic) và lưu xuống BE (9.9s)
+  x  217 [ui] › e2e\tests\ui\ui.spec.ts:322:3 › UI-TSK – Trang Công việc › UI-TSK-03 | Viewer không được thấy nút 'Hoàn thành/Mở lại' trên việc chỉ được xem (16.8s)
+  ok 218 [ui] › e2e\tests\ui\ui.spec.ts:335:3 › UI-GEN – Chung › UI-GEN-01 | Tìm kiếm toàn cục hiển thị dự án khớp từ khóa (4.1s)
+  ok 219 [ui] › e2e\tests\ui\ui.spec.ts:342:3 › UI-GEN – Chung › UI-GEN-02 | Trang Thông báo hiển thị thông báo được giao việc (7.9s)
+  ok 220 [ui] › e2e\tests\ui\ui.spec.ts:349:3 › UI-GEN – Chung › UI-GEN-03 | Hồ sơ & Cài đặt: đổi họ tên | lưu thành công (4.3s)
+  ok 221 [ui] › e2e\tests\ui\ui.spec.ts:362:3 › UI-GEN – Chung › UI-GEN-04 | Menu 'Quản trị người dùng' chỉ hiện với admin hệ thống (759ms)
+  ok 222 [ui] › e2e\tests\ui\ui.spec.ts:370:3 › UI-GEN – Chung › UI-GEN-05 | User thường mở thẳng #users không xem được danh sách tài khoản (543ms)
+  ok 223 [ui] › e2e\tests\ui\ui.spec.ts:376:3 › UI-GEN – Chung › UI-GEN-06 | Admin mở Quản trị người dùng thấy tài khoản kiểm thử (1.9s)
+  x  224 [ui] › e2e\tests\ui\ui.spec.ts:383:3 › UI-GEN – Chung › UI-GEN-07 | Nút 'Trợ giúp & Phản hồi' mở nội dung trợ giúp (10.7s)
+  ok 225 [ui] › e2e\tests\ui\ui.spec.ts:389:3 › UI-GEN – Chung › UI-GEN-08 | Giao diện di động 375px: trang đăng nhập không tràn ngang (372ms)
+  ok 226 [ui] › e2e\tests\ui\ui.spec.ts:397:3 › UI-GEN – Chung › UI-GEN-09 | Hiệu năng: trang Tổng quan tải xong dữ liệu < 5s (3.0s)
+  -  227 [ui] › e2e\tests\ui\ui.spec.ts:404:8 › UI-GEN – Chung › UI-GEN-10 | Admin khóa / mở khóa tài khoản qua giao diện Quản trị người dùng
+  -  228 [ui] › e2e\tests\ui\ui.spec.ts:408:8 › UI-GEN – Chung › UI-GEN-11 | Kéo thả Kanban trên thiết bị cảm ứng (điện thoại/máy tính bảng)
+  -  229 [ui] › e2e\tests\ui\ui.spec.ts:412:8 › UI-GEN – Chung › UI-GEN-12 | Tổng quan: khối 'Sắp đến hạn (48h)' chỉ đếm việc có hạn trong 48 giờ tới
+[e2e] Đã xóa 9 tài khoản kiểm thử và dự án của họ.
+
+
+  1) [api] › e2e\tests\api\01-auth.spec.ts:136:3 › AUTH – Phiên đăng nhập › ST-AUTH-20 | Đăng xuất khi access token đã hết hạn/không hợp lệ vẫn thành công 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 401
+
+      136 |   test('ST-AUTH-20 | Đăng xuất khi access token đã hết hạn/không hợp lệ vẫn thành công', async ({ request }) => {
+      137 |     const res = await call(request, 'POST', '/api/auth/logout', { token: 'expired.token.value', body: {} });
+    > 138 |     expect(res.status).toBe(200);
+          |                        ^
+      139 |   });
+      140 | });
+      141 |
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\api\01-auth.spec.ts:138:24
+
+    Error Context: evidence\test-results\01-auth-AUTH-–-Phiên-đăng--0b097-không-hợp-lệ-vẫn-thành-công-api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\01-auth-AUTH-–-Phiên-đăng--0b097-không-hợp-lệ-vẫn-thành-công-api\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\01-auth-AUTH-–-Phiên-đăng--0b097-không-hợp-lệ-vẫn-thành-công-api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [api] › e2e\tests\api\02-profile-project.spec.ts:226:3 › PRJ – Dự án › ST-PRJ-21 | Dự án đã lưu trữ là chỉ xem: sửa công việc cũ phải bị từ chối 
+
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+
+    Expected: >= 400
+    Received:    200
+
+      229 |     await call(request, 'POST', `/api/projects/${p.id}/archive`, { as: 'owner' });
+      230 |     const res = await call(request, 'PATCH', `/api/tasks/${task.id}`, { as: 'owner', body: { title: 'Sửa sau khi lưu trữ' } });
+    > 231 |     expect(res.status).toBeGreaterThanOrEqual(400);
+          |                        ^
+      232 |   });
+      233 |
+      234 |   test('ST-PRJ-22 | Quản lý (admin dự án) xóa dự án | 403', async ({ request }) => {
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\api\02-profile-project.spec.ts:231:24
+
+    Error Context: evidence\test-results\02-profile-project-PRJ-–-D-03e74-ông-việc-cũ-phải-bị-từ-chối-api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\02-profile-project-PRJ-–-D-03e74-ông-việc-cũ-phải-bị-từ-chối-api\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\02-profile-project-PRJ-–-D-03e74-ông-việc-cũ-phải-bị-từ-chối-api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [api] › e2e\tests\api\03-task.spec.ts:261:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-16 | Từ khóa chứa ký tự đại diện '_' phải được hiểu theo nghĩa đen 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 0
+    Received: 6
+
+      262 |     const res = await list(request, 'q=E2E_LST');
+      263 |     expect(res.status).toBe(200);
+    > 264 |     expect(res.body.meta.total).toBe(0);
+          |                                 ^
+      265 |   });
+      266 | });
+      267 |
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\api\03-task.spec.ts:264:33
+
+    Error Context: evidence\test-results\03-task-LST-–-Lọc-sắp-xếp--f538e-ải-được-hiểu-theo-nghĩa-đen-api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\03-task-LST-–-Lọc-sắp-xếp--f538e-ải-được-hiểu-theo-nghĩa-đen-api\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\03-task-LST-–-Lọc-sắp-xếp--f538e-ải-được-hiểu-theo-nghĩa-đen-api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:47:3 › FF – Feature flag theo dự án › ST-FF-05 | Tạo lại flag với key của flag ĐÃ XÓA | được phép (201) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 409
+
+      50 |     expect((await call(request, 'DELETE', flags(`/${flag.id}`), { as: 'owner' })).status).toBe(204);
+      51 |     const again = await call(request, 'POST', flags(), { as: 'owner', body: { name: 'A lại', key } });
+    > 52 |     expect(again.status).toBe(201);
+         |                          ^
+      53 |   });
+      54 |
+      55 |   test('ST-FF-06 | Tên rỗng | 400; tên 201 ký tự → 400', async ({ request }) => {
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\api\04-flag-notify-search-admin.spec.ts:52:26
+
+    Error Context: evidence\test-results\04-flag-notify-search-admi-929f1--flag-ĐÃ-XÓA-được-phép-201--api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\04-flag-notify-search-admi-929f1--flag-ĐÃ-XÓA-được-phép-201--api\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\04-flag-notify-search-admi-929f1--flag-ĐÃ-XÓA-được-phép-201--api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:357:3 › ADM – Quản trị người dùng › ST-ADM-08 | Khóa tài khoản: token cũ bị từ chối; đăng nhập lại | 403 'Tài khoản đã bị khóa.' 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 403
+    Received: 401
+
+      362 |
+      363 |     const me = await call(request, 'GET', '/api/me', { token: v.accessToken });
+    > 364 |     expect(me.status).toBe(403);
+          |                       ^
+      365 |
+      366 |     const res = await login(request, v.email);
+      367 |     expect(res.status).toBe(403);
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\api\04-flag-notify-search-admin.spec.ts:364:23
+
+    Error Context: evidence\test-results\04-flag-notify-search-admi-a8ff8-i-403-Tài-khoản-đã-bị-khóa--api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\04-flag-notify-search-admi-a8ff8-i-403-Tài-khoản-đã-bị-khóa--api\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\04-flag-notify-search-admi-a8ff8-i-403-Tài-khoản-đã-bị-khóa--api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:444:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-05 | Body JSON > 1MB | 413 (không phải 500) 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 413
+    Received: 500
+
+      444 |   test('ST-SEC-05 | Body JSON > 1MB | 413 (không phải 500)', async ({ request }) => {
+      445 |     const res = await call(request, 'PATCH', '/api/me', { as: 'member', body: { fullName: 'x'.repeat(1_100_000) } });
+    > 446 |     expect(res.status).toBe(413);
+          |                        ^
+      447 |   });
+      448 |
+      449 |   test('ST-SEC-06 | Viewer gọi trực tiếp API xóa công việc | 403 (UI ẩn nút không đủ, BE phải chặn)', async ({ request }) => {
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\api\04-flag-notify-search-admin.spec.ts:446:24
+
+    Error Context: evidence\test-results\04-flag-notify-search-admi-6171d-SON-1MB-413-không-phải-500--api\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\04-flag-notify-search-admi-6171d-SON-1MB-413-không-phải-500--api\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\04-flag-notify-search-admi-6171d-SON-1MB-413-không-phải-500--api\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [ui] › e2e\tests\ui\ui.spec.ts:85:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-07 | Trang đăng ký: gợi ý mật khẩu phải khớp quy tắc tối thiểu 8 ký tự 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator: locator('#reg-password')
+    Expected pattern: /8/
+    Received string:  "Tối thiểu 6 ký tự"
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toHaveAttribute" locator('#reg-password') with timeout 10000ms
+      - waiting for locator('#reg-password')
+        23 × locator resolved to <input value="" required="" type="password" id="reg-password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" class="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-lg text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"/>
+           - unexpected value "Tối thiểu 6 ký tự"
+
+
+      85 |   test('UI-AUTH-07 | Trang đăng ký: gợi ý mật khẩu phải khớp quy tắc tối thiểu 8 ký tự', async ({ page }) => {
+      86 |     await page.goto('/#register');
+    > 87 |     await expect(page.locator('#reg-password')).toHaveAttribute('placeholder', /8/);
+         |                                                 ^
+      88 |   });
+      89 |
+      90 |   test('UI-AUTH-08 | Đăng ký: xác nhận mật khẩu không khớp | báo lỗi, không gọi API', async ({ page }) => {
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\ui\ui.spec.ts:87:49
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-AUTH-–-Đăng-nhập-đăn-979a6-p-quy-tắc-tối-thiểu-8-ký-tự-ui\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence\test-results\ui-UI-AUTH-–-Đăng-nhập-đăn-979a6-p-quy-tắc-tối-thiểu-8-ký-tự-ui\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-AUTH-–-Đăng-nhập-đăn-979a6-p-quy-tắc-tối-thiểu-8-ký-tự-ui\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\ui-UI-AUTH-–-Đăng-nhập-đăn-979a6-p-quy-tắc-tối-thiểu-8-ký-tự-ui\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [ui] › e2e\tests\ui\ui.spec.ts:225:3 › UI-PRJ – Dự án & công việc › UI-PRJ-07 | Dự án đã lưu trữ: chi tiết công việc không cho sửa (chỉ xem) 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('dialog', { name: 'Chi tiết công việc' }).getByRole('button', { name: 'Sửa công việc' })
+    Expected: 0
+    Received: 1
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('dialog', { name: 'Chi tiết công việc' }).getByRole('button', { name: 'Sửa công việc' }) with timeout 10000ms
+      - waiting for getByRole('dialog', { name: 'Chi tiết công việc' }).getByRole('button', { name: 'Sửa công việc' })
+        24 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      231 |     const dialog = page.getByRole('dialog', { name: 'Chi tiết công việc' });
+      232 |     await expect(dialog.getByText(t.title).first()).toBeVisible();
+    > 233 |     await expect(dialog.getByRole('button', { name: 'Sửa công việc' })).toHaveCount(0);
+          |                                                                         ^
+      234 |     await expect(dialog.getByPlaceholder('Thêm công việc con...')).toHaveCount(0);
+      235 |   });
+      236 |
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\ui\ui.spec.ts:233:73
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-PRJ-–-Dự-án-công-việ-769bf-việc-không-cho-sửa-chỉ-xem--ui\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence\test-results\ui-UI-PRJ-–-Dự-án-công-việ-769bf-việc-không-cho-sửa-chỉ-xem--ui\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-PRJ-–-Dự-án-công-việ-769bf-việc-không-cho-sửa-chỉ-xem--ui\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\ui-UI-PRJ-–-Dự-án-công-việ-769bf-việc-không-cho-sửa-chỉ-xem--ui\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [ui] › e2e\tests\ui\ui.spec.ts:322:3 › UI-TSK – Trang Công việc › UI-TSK-03 | Viewer không được thấy nút 'Hoàn thành/Mở lại' trên việc chỉ được xem 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('tr').filter({ hasText: 'E2E-UI-RO-wq38k4ic' }).getByRole('button', { name: /^(Hoàn thành|Mở lại)$/ })
+    Expected: 0
+    Received: 1
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('tr').filter({ hasText: 'E2E-UI-RO-wq38k4ic' }).getByRole('button', { name: /^(Hoàn thành|Mở lại)$/ }) with timeout 10000ms
+      - waiting for locator('tr').filter({ hasText: 'E2E-UI-RO-wq38k4ic' }).getByRole('button', { name: /^(Hoàn thành|Mở lại)$/ })
+        24 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      327 |     const row = page.locator('tr', { hasText: t.title });
+      328 |     await expect(row).toBeVisible();
+    > 329 |     await expect(row.getByRole('button', { name: /^(Hoàn thành|Mở lại)$/ })).toHaveCount(0);
+          |                                                                              ^
+      330 |   });
+      331 | });
+      332 |
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\ui\ui.spec.ts:329:78
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-TSK-–-Trang-Công-việ-a9e34--lại-trên-việc-chỉ-được-xem-ui\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence\test-results\ui-UI-TSK-–-Trang-Công-việ-a9e34--lại-trên-việc-chỉ-được-xem-ui\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-TSK-–-Trang-Công-việ-a9e34--lại-trên-việc-chỉ-được-xem-ui\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\ui-UI-TSK-–-Trang-Công-việ-a9e34--lại-trên-việc-chỉ-được-xem-ui\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) [ui] › e2e\tests\ui\ui.spec.ts:383:3 › UI-GEN – Chung › UI-GEN-07 | Nút 'Trợ giúp & Phản hồi' mở nội dung trợ giúp 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/Trợ giúp|Hướng dẫn|Phản hồi/).nth(1)
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/Trợ giúp|Hướng dẫn|Phản hồi/).nth(1) with timeout 10000ms
+      - waiting for getByText(/Trợ giúp|Hướng dẫn|Phản hồi/).nth(1)
+
+
+      384 |     await openAs(page, 'member', 'home');
+      385 |     await page.getByRole('button', { name: 'Trợ giúp & Phản hồi' }).click();
+    > 386 |     await expect(page.getByText(/Trợ giúp|Hướng dẫn|Phản hồi/).nth(1)).toBeVisible();
+          |                                                                        ^
+      387 |   });
+      388 |
+      389 |   test('UI-GEN-08 | Giao diện di động 375px: trang đăng nhập không tràn ngang', async ({ page }) => {
+        at D:\UIT\Sem7\SE113.R11(KCPM)\SE113_TaskManagement\docs\v2\TestCode_SE113_Gr18\e2e\tests\ui\ui.spec.ts:386:72
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-GEN-–-Chung-UI-GEN-0-8e983-ản-hồi-mở-nội-dung-trợ-giúp-ui\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: evidence\test-results\ui-UI-GEN-–-Chung-UI-GEN-0-8e983-ản-hồi-mở-nội-dung-trợ-giúp-ui\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    evidence\test-results\ui-UI-GEN-–-Chung-UI-GEN-0-8e983-ản-hồi-mở-nội-dung-trợ-giúp-ui\trace.zip
+    Usage:
+
+        npx playwright show-trace evidence\test-results\ui-UI-GEN-–-Chung-UI-GEN-0-8e983-ản-hồi-mở-nội-dung-trợ-giúp-ui\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10 failed
+    [api] › e2e\tests\api\01-auth.spec.ts:136:3 › AUTH – Phiên đăng nhập › ST-AUTH-20 | Đăng xuất khi access token đã hết hạn/không hợp lệ vẫn thành công 
+    [api] › e2e\tests\api\02-profile-project.spec.ts:226:3 › PRJ – Dự án › ST-PRJ-21 | Dự án đã lưu trữ là chỉ xem: sửa công việc cũ phải bị từ chối 
+    [api] › e2e\tests\api\03-task.spec.ts:261:3 › LST – Lọc / sắp xếp / phân trang công việc › ST-LST-16 | Từ khóa chứa ký tự đại diện '_' phải được hiểu theo nghĩa đen 
+    [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:47:3 › FF – Feature flag theo dự án › ST-FF-05 | Tạo lại flag với key của flag ĐÃ XÓA | được phép (201) 
+    [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:357:3 › ADM – Quản trị người dùng › ST-ADM-08 | Khóa tài khoản: token cũ bị từ chối; đăng nhập lại | 403 'Tài khoản đã bị khóa.' 
+    [api] › e2e\tests\api\04-flag-notify-search-admin.spec.ts:444:3 › SEC – Bảo mật / kiểm soát truy cập › ST-SEC-05 | Body JSON > 1MB | 413 (không phải 500) 
+    [ui] › e2e\tests\ui\ui.spec.ts:85:3 › UI-AUTH – Đăng nhập / đăng ký › UI-AUTH-07 | Trang đăng ký: gợi ý mật khẩu phải khớp quy tắc tối thiểu 8 ký tự 
+    [ui] › e2e\tests\ui\ui.spec.ts:225:3 › UI-PRJ – Dự án & công việc › UI-PRJ-07 | Dự án đã lưu trữ: chi tiết công việc không cho sửa (chỉ xem) 
+    [ui] › e2e\tests\ui\ui.spec.ts:322:3 › UI-TSK – Trang Công việc › UI-TSK-03 | Viewer không được thấy nút 'Hoàn thành/Mở lại' trên việc chỉ được xem 
+    [ui] › e2e\tests\ui\ui.spec.ts:383:3 › UI-GEN – Chung › UI-GEN-07 | Nút 'Trợ giúp & Phản hồi' mở nội dung trợ giúp 
+  14 skipped
+  205 passed (11.8m)
+EXIT=1

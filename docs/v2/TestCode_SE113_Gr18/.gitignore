@@ -1,0 +1,4 @@
+node_modules/
+# Token + id tài khoản kiểm thử sinh ra khi chạy E2E (không commit)
+e2e/.state/
+evidence/test-results/

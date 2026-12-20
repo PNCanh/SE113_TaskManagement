@@ -8,3 +8,7 @@ node_modules/
 
 # Google OAuth client secret (không commit)
 client_secret_*.json
+
+docs/template/
+docs/v1/
+docs/v2/upload_file

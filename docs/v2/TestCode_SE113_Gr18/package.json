@@ -1,0 +1,25 @@
+{
+  "name": "taskflow-test-code",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bộ kiểm thử TaskFlow (unit BE/FE + E2E Playwright) theo SE113_Gr18 Test Plan / Test Case Specification",
+  "scripts": {
+    "test:unit": "npm run test:unit-be && npm run test:unit-fe",
+    "test:unit-be": "jest --config jest.config.js",
+    "test:unit-fe": "vitest run --config vitest.config.mts",
+    "coverage:unit-be": "jest --config jest.config.js --coverage",
+    "coverage:unit-fe": "vitest run --config vitest.config.mts --coverage",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:e2e-api": "playwright test --config e2e/playwright.config.ts --project=api",
+    "test:e2e-ui": "playwright test --config e2e/playwright.config.ts --project=ui",
+    "screens": "playwright test --config e2e/screens.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jest": "^30.5.2",
+    "jsdom": "^29.1.1",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
