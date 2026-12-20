@@ -1,6 +1,10 @@
 import { clearSession, getSession, setSession, type Session, type SessionTokens, type SessionUser } from '../auth/session';
 
-export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:3000';
+// Bản build production mặc định gọi API cùng domain (FE + BE deploy chung một project Vercel).
+// Dev mặc định gọi BE local. Đặt VITE_API_URL nếu BE nằm ở domain khác.
+export const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? (import.meta.env.PROD ? '' : 'http://localhost:3000'))
+  .trim()
+  .replace(/\/$/, '');
 
 export class ApiError extends Error {
   status: number;
@@ -63,7 +67,7 @@ async function refreshSession(): Promise<boolean> {
 }
 
 function buildUrl(path: string, query?: RequestOptions['query']) {
-  const url = new URL(`${API_URL}${path}`);
+  const url = new URL(`${API_URL}${path}`, window.location.origin);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
   }
@@ -82,7 +86,7 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError(0, `Không kết nối được máy chủ (${API_URL}). Backend đã chạy chưa?`, 'NETWORK_ERROR');
+    throw new ApiError(0, `Không kết nối được máy chủ (${API_URL || window.location.origin}). Backend đã chạy chưa?`, 'NETWORK_ERROR');
   }
 }
 

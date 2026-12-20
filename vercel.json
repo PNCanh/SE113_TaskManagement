@@ -1,0 +1,12 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": null,
+    "installCommand": "npm ci --prefix be --omit=dev && npm ci --prefix fe",
+    "buildCommand": "npm run build --prefix fe",
+    "outputDirectory": "fe/dist",
+    "rewrites": [
+        { "source": "/api/(.*)", "destination": "/api" },
+        { "source": "/health", "destination": "/api" },
+        { "source": "/(.*)", "destination": "/index.html" }
+    ]
+}
