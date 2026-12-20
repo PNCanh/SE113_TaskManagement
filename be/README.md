@@ -14,7 +14,7 @@ Express 5 + Supabase (Auth + Postgres). BE gọi Supabase **dưới danh nghĩa 
 3. **Cấu hình Supabase Auth** (Dashboard → Authentication):
    - URL Configuration → Redirect URLs: thêm `http://localhost:3000/**`
    - Providers → Google: bật và nhập Client ID/Secret của Google Cloud.
-4. **Biến môi trường**: BE đọc `.env` ở thư mục gốc repo (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Các biến khác xem [`.env.example`](.env.example).
+4. **Biến môi trường**: BE đọc `.env` ở thư mục gốc repo (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Các biến khác xem [`.env.example`](../.env.example) ở thư mục gốc. Không tạo `be/.env` — repo chỉ dùng một file `.env` ở gốc.
 5. ```bash
    cd be
    npm install

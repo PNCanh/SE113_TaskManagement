@@ -1,8 +1,8 @@
 const path = require("path");
 const dotenv = require("dotenv");
 
-// Ưu tiên be/.env, sau đó dùng .env ở thư mục gốc repo (dùng chung với FE).
-dotenv.config({ path: path.resolve(__dirname, "../../.env"), quiet: true });
+// Repo chỉ dùng một file .env ở thư mục gốc (dùng chung với FE).
+// Biến đã có sẵn trong môi trường (vd. trên Vercel) không bị ghi đè.
 dotenv.config({ path: path.resolve(__dirname, "../../../.env"), quiet: true });
 
 const first = (...names) => {

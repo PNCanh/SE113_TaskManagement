@@ -18,14 +18,20 @@ FE chỉ gọi BE; BE gọi Supabase (Auth + Postgres) bằng access token của
 
 ### 1. Biến môi trường
 
-Tạo file `.env` ở **thư mục gốc repo** (đã được gitignore):
+Repo chỉ dùng **một file `.env` ở thư mục gốc** (đã được gitignore), dùng chung cho cả BE và FE. Không tạo `be/.env` hay `fe/.env*`.
+
+```bash
+cp .env.example .env
+```
+
+Rồi điền ít nhất:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx
 ```
 
-Các biến tùy chọn khác của BE (cổng, URL FE, secret key...) xem [be/.env.example](be/.env.example). FE mặc định gọi `http://localhost:3000`; muốn đổi thì tạo `fe/.env.local` với `VITE_API_URL=http://...`.
+Các biến tùy chọn khác (cổng, URL FE, secret key...) xem [.env.example](.env.example). FE (Vite, `envDir: '..'`) chỉ đọc biến có tiền tố `VITE_`; mặc định FE gọi `http://localhost:3000`, muốn đổi thì đặt `VITE_API_URL=http://...` trong `.env` gốc.
 
 ### 2. Database
 
