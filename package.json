@@ -1,0 +1,17 @@
+{
+    "name": "taskflow",
+    "private": true,
+    "description": "TaskFlow — chạy cả BE và FE từ thư mục gốc",
+    "scripts": {
+        "postinstall": "npm install --prefix be && npm install --prefix fe",
+        "dev": "concurrently -k -n be,fe -c blue,magenta \"npm run dev --prefix be\" \"npm run dev --prefix fe\"",
+        "dev:be": "npm run dev --prefix be",
+        "dev:fe": "npm run dev --prefix fe"
+    },
+    "devDependencies": {
+        "concurrently": "^9.2.1"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}

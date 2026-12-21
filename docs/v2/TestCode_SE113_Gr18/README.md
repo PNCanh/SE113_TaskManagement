@@ -34,8 +34,8 @@ Biến môi trường được đặt giá trị giả và `config/supabase` b�
 
 ## E2E (chạy trên Supabase thật)
 
-Yêu cầu file `.env` ở thư mục gốc repo có `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` và **`SUPABASE_SECRET_KEY`**
-(dùng để tạo/xóa tài khoản kiểm thử).
+URL và publishable key của Supabase đã có giá trị mặc định; chỉ cần file `.env` ở thư mục gốc repo có
+**`SUPABASE_SECRET_KEY`** (dùng để tạo/xóa tài khoản kiểm thử).
 
 ```bash
 npm run test:e2e          # cả api + ui

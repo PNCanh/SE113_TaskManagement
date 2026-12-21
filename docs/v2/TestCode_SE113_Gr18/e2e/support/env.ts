@@ -14,13 +14,19 @@ beRequire('dotenv').config({ path: path.join(REPO, '.env'), quiet: true });
 export const BE_URL = (process.env.E2E_BACKEND_URL || 'http://localhost:3100').replace(/\/$/, '');
 export const FE_URL = (process.env.E2E_FRONTEND_URL || 'http://localhost:5180').replace(/\/$/, '');
 
-export const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+// Mặc định trùng với be/src/config/env.js (Supabase project dùng chung, thông tin công khai).
+export const SUPABASE_URL =
+  process.env.SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  process.env.VITE_SUPABASE_URL ||
+  'https://sknmebwsdxqqoarnkzej.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY =
   process.env.SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   process.env.SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  'sb_publishable_JOGkXDEmgSuFo6QiuUn5Hw_rw3UobMU';
 export const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 /** Mật khẩu chung của mọi tài khoản kiểm thử tf.e2e.* */
